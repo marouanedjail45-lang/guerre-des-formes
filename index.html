@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Guerre des Formes</title>
+<meta name="theme-color" content="#10142c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Formes">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: arcade, joyeux, nerveux ; parties courtes, récompenses fréquentes
+   IDEA: un plateau de jeu nocturne où deux armées de formes à yeux s'affrontent, monde après monde
+   PICTURE: champ de bataille vertical en canvas, cristaux-bases bleu et rouge, carte des mondes
+   COLOUR+TYPE: nuit indigo, bleu contre rouge, or pour les gains ; Lilita One + Nunito
+   LAYOUT: écran de téléphone, colonne max 480px, commandes au pouce en bas */
+:root{color-scheme:dark;--bg:#10142c;--pan:#1c2350;--pan2:#2a3470;--ink:#f3f5ff;--mut:#aab3e0;--b:#3fa9ff;--r:#ff4f63;--g:#ffd23f;--ok:#7dffb0}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#060816;color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#app{position:relative;max-width:480px;height:100vh;height:100dvh;margin:0 auto;background:var(--bg);overflow:hidden;box-shadow:0 0 80px rgba(0,0,0,.6)}
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+.tt,h1,h2,h3{font-family:'Lilita One',Nunito,sans-serif;font-weight:400;margin:0;line-height:1.05;letter-spacing:.3px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+button:disabled{cursor:default}
+.btn{min-height:48px;padding:10px 16px;border-radius:14px;background:var(--pan2);font-weight:900;box-shadow:0 4px 0 rgba(0,0,0,.4);display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .06s}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.btn:disabled{opacity:.45}
+.btn.main{background:linear-gradient(#ffe066,#f5a623);color:#3a2300;font-family:'Lilita One',sans-serif;font-weight:400;font-size:21px}
+.btn.blue{background:linear-gradient(#5cc0ff,#2a7fd6)}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:14px;border-radius:12px}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.coin{display:inline-block;width:.95em;height:.95em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffd23f 45%,#c98a00);box-shadow:inset 0 0 0 2px #b07800;vertical-align:-.12em;flex:none}
+.star{color:var(--g)}
+.mut{color:var(--mut)}
+.pill{display:inline-flex;gap:6px;align-items:center;background:rgba(0,0,0,.32);padding:6px 12px;border-radius:99px;font-size:15px;font-weight:900;white-space:nowrap}
+.bar{height:14px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;position:relative}
+.bar>i{position:absolute;inset:0 auto 0 0;width:0;transition:width .15s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+#home .scroll{flex:1;overflow-y:auto;padding:calc(10px + env(safe-area-inset-top)) 14px 96px;display:flex;flex-direction:column;gap:14px;background:radial-gradient(120% 50% at 50% 0,#2d3c8e 0,var(--bg) 70%)}
+#home .scroll>*{flex:none}
+.hdr{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rank{display:flex;align-items:center;gap:8px;flex:1}
+.rank b{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:12px;background:linear-gradient(#6a7cff,#3a46b8);font:20px 'Lilita One',sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.rank span{font-weight:900;font-size:14px}
+.rank .bar{height:8px;margin-top:3px;max-width:130px}
+#xpB{background:linear-gradient(90deg,#8a7bff,#c4b8ff)}
+.pills{display:flex;gap:6px}
+.logo{text-align:center;margin-top:2px}
+.logo h1{font-size:42px;text-shadow:0 4px 0 #0a0e26}
+.logo .bl{color:#7cc6ff}.logo .rd{color:#ff8a97}
+#hero{position:relative;height:150px;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#43246a 0,#2a3576 58%,#1d2759 59%,#151b44 100%)}
+#hero .u{position:absolute;animation:bob 1.1s ease-in-out infinite alternate}
+#hero .vs{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font:38px 'Lilita One',sans-serif;color:var(--g);text-shadow:0 3px 0 #6b4200}
+@keyframes bob{to{transform:translateY(-6px)}}
+#playB{width:100%;min-height:68px;flex-direction:column;gap:0;line-height:1.1}
+#playB small{font:800 13px Nunito,sans-serif;opacity:.8}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode{border-radius:18px;padding:12px;text-align:left;min-height:84px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.mode b{font:20px 'Lilita One',sans-serif}
+.mode small{font-weight:800;font-size:12.5px;opacity:.9;line-height:1.25}
+.mode.sv{background:linear-gradient(135deg,#7a2a8a,#3b1f6e)}
+.mode.df{background:linear-gradient(135deg,#1f7a6a,#1d4a7a)}
+.mode:disabled{opacity:.5}
+.panel{background:rgba(0,0,0,.24);border-radius:18px;padding:12px}
+.panel h3{font-size:19px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline}
+.panel h3 small{font:800 12px Nunito,sans-serif;color:var(--mut)}
+.ms{display:flex;align-items:center;gap:10px;padding:7px 0}
+.ms+.ms{border-top:1px solid rgba(255,255,255,.07)}
+.ms>div{flex:1}
+.ms p{margin:0;font-weight:800;font-size:14px}
+.ms .bar{height:8px;margin-top:4px}
+.ms .bar>i{background:linear-gradient(90deg,#4fd18b,#9fffc6)}
+.ms .rw{font-weight:900;font-size:13px;white-space:nowrap;color:var(--g)}
+.world{border-radius:22px;padding:14px 12px 16px;background:linear-gradient(160deg,var(--c2),var(--c1));position:relative;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(255,255,255,.06)}
+.world .wh h3{font-size:24px;color:var(--ac);text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.world .wh p{margin:2px 0 10px;font-weight:800;font-size:13px;opacity:.85}
+.world .wlock{position:absolute;inset:0;background:rgba(6,8,22,.72);display:grid;place-items:center;text-align:center;font-weight:900;padding:20px;z-index:2}
+.world .wlock b{font:22px 'Lilita One',sans-serif;display:block;color:var(--g)}
+.path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}
+.node{height:70px;border-radius:18px;background:rgba(10,14,40,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.08)}
+.node span{font:24px 'Lilita One',sans-serif}
+.node i{font-style:normal;font-size:12px;color:var(--g);letter-spacing:1px}
+.node.lk{opacity:.35}
+.node.cur{box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 0 0 3px var(--g);animation:glowc 1s ease-in-out infinite alternate}
+@keyframes glowc{to{box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 0 0 3px var(--g),0 0 18px rgba(255,210,63,.5)}}
+.node.boss{background:linear-gradient(#5a1a3a,#2a0c22)}
+.node.boss span{font-size:15px;color:#ffb3c0}
+#nav{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(10,13,34,.94);border-top:1px solid rgba(255,255,255,.08);z-index:5;backdrop-filter:blur(6px)}
+#nav.hide{display:none}
+#nav button{min-height:52px;border-radius:14px;font-weight:900;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--mut);position:relative}
+#nav button.on{color:#fff;background:rgba(255,255,255,.07)}
+#nav svg{width:22px;height:22px}
+.dot{position:absolute;top:6px;right:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:var(--r);box-shadow:0 0 0 2px #0a0d22;display:none}
+.dot.on{display:block}
+</style>
+<section id="home" class="screen on">
+  <div class="scroll">
+    <header class="hdr">
+      <div class="rank"><b id="rkL">1</b><div><span id="rkN">Recrue</span><div class="bar"><i id="xpB"></i></div></div></div>
+      <div class="pills"><span class="pill"><span class="coin"></span><b class="cn">0</b></span><span class="pill"><span class="star">★</span><b id="hStars">0</b></span></div>
+    </header>
+    <div class="logo"><h1><span class="bl">Guerre</span> des <span class="rd">Formes</span></h1></div>
+    <div id="hero" aria-hidden="true"><div class="vs">VS</div></div>
+    <button id="playB" class="btn main"><span id="playT">Jouer</span><small id="playS"></small></button>
+    <div class="modes">
+      <button class="mode sv" id="survB"><b>Survie</b><small id="survS"></small></button>
+      <button class="mode df" id="defiB"><b>Défi du jour</b><small id="defiS"></small></button>
+    </div>
+    <div class="panel"><h3>Missions <small id="msS"></small></h3><div id="missions"></div></div>
+    <div id="map" style="display:grid;gap:14px"></div>
+  </div>
+</section>
+
+<style>
+.sub{padding:calc(10px + env(safe-area-inset-top)) 14px 96px;gap:12px;overflow-y:auto}
+.sub>*{flex:none}
+.subh{display:flex;align-items:center;gap:10px}
+.subh h2{flex:1;font-size:30px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:rgba(0,0,0,.3);border-radius:14px;padding:4px;gap:4px}
+.seg button{min-height:42px;border-radius:11px;font-weight:900;color:var(--mut)}
+.seg button.on{background:var(--pan2);color:#fff}
+.deck{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;background:rgba(0,0,0,.25);padding:8px;border-radius:16px}
+.deck div{aspect-ratio:1;border-radius:12px;background:rgba(255,255,255,.06);display:grid;place-items:center}
+.uc{background:var(--pan);border-radius:18px;padding:12px;display:grid;grid-template-columns:58px 1fr;gap:4px 12px;align-items:center}
+.uc.lk{opacity:.45}
+.uc h4{margin:0;font-size:17px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.uc h4 small{font-size:12px;color:var(--mut);font-weight:800}
+.uc .lv{font:15px 'Lilita One',sans-serif;color:var(--g)}
+.uc p{margin:0;font-size:13px;color:#cdd3f5;font-weight:700;line-height:1.35}
+.uc .stt{font-size:12.5px;color:#9fb0ff;font-weight:800;margin-top:3px}
+.uc .acts{grid-column:1/-1;display:flex;gap:8px;margin-top:6px}
+.uc .acts .btn{flex:1}
+.uc .acts .in{background:#2d6a4f}
+.pips{display:flex;gap:3px;margin-top:5px}
+.pips i{flex:1;max-width:18px;height:6px;border-radius:3px;background:rgba(255,255,255,.12)}
+.pips i.on{background:var(--g)}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--pan);border-radius:16px;padding:12px 14px;font-weight:900}
+.tog{width:58px;height:34px;border-radius:99px;background:rgba(255,255,255,.15);position:relative;flex:none}
+.tog::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
+.tog.on{background:#3fae6a}.tog.on::after{transform:translateX(24px)}
+.guide{background:var(--pan);border-radius:18px;padding:14px 16px}
+.guide h3{font-size:20px;margin-bottom:6px}
+.guide ul{margin:0;padding-left:18px;font-weight:700;font-size:14.5px;color:#d7dcff}
+.guide li{margin:5px 0}
+.guide b{color:#fff}
+.ctab{width:100%;border-collapse:collapse;font-size:14px;font-weight:800;margin-top:8px}
+.ctab td{padding:6px 4px;border-top:1px solid rgba(255,255,255,.08)}
+.ctab td:last-child{color:var(--mut);text-align:right}
+</style>
+<section id="army" class="screen sub">
+  <div class="subh"><h2>Armée</h2><span class="pill"><span class="coin"></span><b class="cn">0</b></span></div>
+  <div class="seg" role="tablist"><button data-t="units" class="on">Formes</button><button data-t="base">Base</button><button data-t="spells">Sorts</button></div>
+  <div id="armyC" style="display:grid;gap:10px"></div>
+</section>
+
+<section id="opts" class="screen sub">
+  <div class="subh"><h2>Options</h2></div>
+  <div style="display:grid;gap:8px">
+    <div class="opt">Musique<button class="tog" data-o="music" aria-label="Musique"></button></div>
+    <div class="opt">Effets sonores<button class="tog" data-o="sfx" aria-label="Effets sonores"></button></div>
+    <div class="opt">Vibrations<button class="tog" data-o="vib" aria-label="Vibrations"></button></div>
+  </div>
+  <div class="guide">
+    <h3>Comment jouer</h3>
+    <ul>
+      <li><b>Touche une carte</b> pour envoyer une forme, ou <b>glisse-la</b> sur ta moitié du terrain pour choisir où elle apparaît.</li>
+      <li>Chaque forme coûte de l'<b>énergie</b>, qui se recharge seule. Les ennemis lâchent des <b>orbes dorées</b> : touche-les pour +2 énergie.</li>
+      <li>Enchaîne les destructions pour faire des <b>combos</b> et remplir la jauge de <b>Fièvre</b> : énergie ×2 et formes plus fortes pendant 8 s.</li>
+      <li>Les <b>sorts</b> à droite du terrain se rechargent avec le temps.</li>
+      <li>Chaque niveau a <b>3 étoiles</b> : gagner, garder 50 % de ta base et réussir le défi. Les étoiles ouvrent les mondes suivants.</li>
+      <li>Les ennemis dorés sont des <b>élites</b> : plus forts, mais ils rapportent plus.</li>
+    </ul>
+    <table class="ctab"><tbody>
+      <tr><td>Triangle</td><td>bat le Carré et l'Étoile</td></tr>
+      <tr><td>Carré</td><td>résiste aux Cercles</td></tr>
+      <tr><td>Losange</td><td>bat Triangle, Hexagone, Pentagone</td></tr>
+      <tr><td>Pentagone</td><td>bat Cercle et Croix</td></tr>
+      <tr><td>Étoile</td><td>bat le Carré</td></tr>
+      <tr><td>Croix</td><td>×1,5 contre les bases</td></tr>
+    </tbody></table>
+  </div>
+  <div class="guide"><h3>Statistiques</h3><div id="stats" style="font-weight:800;color:#d7dcff;font-size:14.5px"></div></div>
+  <button class="btn" id="resetB" style="background:#5a1f2e">Effacer ma progression</button>
+</section>
+
+<nav id="nav">
+  <button data-s="home" class="on"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 22 20H2Z"/></svg>Jouer</button>
+  <button data-s="army"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><circle cx="17" cy="7" r="4"/><path d="M7 13l4 8H3z"/><path d="M17 13l4 4-4 4-4-4z"/></svg>Armée<span class="dot" id="armyDot"></span></button>
+  <button data-s="opts"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm9 4-2.3-1 .6-2.4-2.3-.4-.7-2.3-2.3.8L12 3l-1.9 1.8L7.8 4l-.7 2.3-2.3.4.6 2.4L3 12l2.3 1-.6 2.4 2.3.4.7 2.3 2.3-.8L12 21l1.9-1.8 2.3.8.7-2.3 2.3-.4-.6-2.4Z"/></svg>Options</button>
+</nav>
+
+<style>
+#game{background:#0b0f24}
+.top{display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:linear-gradient(#0b0f24,#141a3a);z-index:2}
+.ib{width:44px;height:44px;flex:none;border-radius:12px;background:var(--pan);display:grid;place-items:center;font-weight:900;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.hb{flex:1;display:flex;flex-direction:column;gap:3px}
+.hb small{font-weight:900;font-size:12px;color:var(--mut);display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+.hb small span:first-child{overflow:hidden;text-overflow:ellipsis}
+#ehp{background:linear-gradient(90deg,#c71f3b,#ff6b7c)}
+#php{background:linear-gradient(90deg,#1f6fd6,#64c0ff)}
+.fev{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;position:relative}
+.fev i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#ff9a3c,#ffd23f)}
+.fev.on i{background:linear-gradient(90deg,#ffd23f,#fff6c0,#ffd23f);background-size:200% 100%;animation:shine .6s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+#stage{position:relative;flex:1;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.bot{padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(#141a3a,#0b0f24);display:flex;flex-direction:column;gap:6px;z-index:2}
+.en{display:flex;align-items:center;gap:8px;font-weight:900}
+.en .bar{flex:1;height:16px}
+#enb{background:linear-gradient(90deg,#f5a623,#ffe066)}
+.en .bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--seg,10%) - 2px),rgba(11,15,36,.85) calc(var(--seg,10%) - 2px) var(--seg,10%))}
+#ent{min-width:56px;text-align:right;color:var(--g);font-size:17px}
+#ent.pop{animation:entp .35s}
+@keyframes entp{50%{transform:scale(1.35)}}
+.cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.card{position:relative;height:78px;border-radius:13px;background:linear-gradient(#26306a,#1c2350);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 3px 0 rgba(0,0,0,.45);overflow:hidden;touch-action:none}
+.card b{font-size:12px;background:var(--g);color:#3a2300;border-radius:99px;padding:0 7px;line-height:17px;white-space:nowrap}
+.card small{font-size:10.5px;font-weight:800;color:var(--mut);line-height:1.2;white-space:nowrap}
+.card .lv{position:absolute;top:3px;left:4px;font:11px 'Lilita One',sans-serif;color:#c8d2ff}
+.card .cdv{position:absolute;left:0;right:0;bottom:0;background:rgba(5,8,25,.6);height:0;pointer-events:none}
+.card.off{filter:grayscale(.7) brightness(.6)}
+.card.drag{transform:translateY(-6px);box-shadow:0 0 0 3px var(--g)}
+.card.no{animation:no .25s}
+@keyframes no{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#spells{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:8px;z-index:3}
+.sp{width:60px;height:60px;border-radius:50%;padding:4px;background:conic-gradient(var(--c) calc(var(--p,0)*1%),rgba(255,255,255,.14) 0);position:relative}
+.sp span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#152a52}
+.sp svg{width:30px;height:30px}
+.sp.ready{animation:pulse .8s infinite alternate}
+.sp.ready span{background:#255ea8}
+@keyframes pulse{to{box-shadow:0 0 0 7px rgba(127,208,255,.25)}}
+#banner{position:absolute;left:0;right:0;top:36%;text-align:center;font:31px 'Lilita One',sans-serif;text-shadow:0 3px 0 rgba(0,0,0,.6);pointer-events:none;opacity:0;z-index:4;padding:0 20px}
+#banner.show{animation:ban 1.8s ease-out forwards}
+@keyframes ban{0%{opacity:0;transform:scale(.4)}12%{opacity:1;transform:scale(1.12)}22%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-24px)}}
+#hint{position:absolute;left:10px;right:80px;bottom:10px;background:rgba(255,210,63,.96);color:#3a2300;font-weight:900;padding:10px 12px;border-radius:14px;display:none;z-index:4;font-size:14px;line-height:1.3;pointer-events:none}
+#hint.on{display:block;animation:bob .6s ease-in-out infinite alternate}
+#chal{position:absolute;left:8px;top:6px;font-weight:900;font-size:12px;background:rgba(0,0,0,.4);padding:4px 9px;border-radius:99px;z-index:3;color:#e8ecff;pointer-events:none;max-width:70%}
+#chal.ok{color:var(--ok)}#chal.ko{color:#ff9aa6;text-decoration:line-through}
+</style>
+<section id="game" class="screen">
+  <div class="top">
+    <button class="ib" id="pauseB" aria-label="Pause"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><rect x="3" y="2" width="4" height="14" rx="1"/><rect x="11" y="2" width="4" height="14" rx="1"/></svg></button>
+    <div class="hb"><small><span id="lvlN">Niveau 1</span><span id="ehT"></span></small><div class="bar"><i id="ehp"></i></div><div class="fev" id="fev"><i id="fevB"></i></div></div>
+    <button class="ib" id="spdB" aria-label="Vitesse">×1</button>
+  </div>
+  <div id="stage"><canvas id="cv"></canvas><div id="chal"></div><div id="spells"></div><div id="banner"></div><div id="hint"></div></div>
+  <div class="bot">
+    <div class="hb"><small><span>Ta base</span><span id="phT"></span></small><div class="bar" style="height:10px"><i id="php"></i></div></div>
+    <div class="en"><div class="bar" id="enBar"><i id="enb"></i></div><span id="ent">0 / 10</span></div>
+    <div class="cards" id="cards"></div>
+  </div>
+</section>
+
+<style>
+.modal{position:absolute;inset:0;background:rgba(5,7,20,.78);display:none;place-items:center;padding:16px;z-index:20;overflow-y:auto}
+.modal.on{display:grid}
+.box{width:100%;max-width:380px;background:linear-gradient(#232c62,#1a2150);border-radius:26px;padding:20px 16px;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;gap:10px;animation:pop .28s ease-out}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.box .big{font-size:40px}
+.box .win{color:var(--g)}.box .lose{color:#ff8a97}
+.box p{margin:0;font-weight:700}
+.box h2{font-size:24px}
+.box .kick{font-weight:900;font-size:13px;color:var(--mut);text-transform:none}
+.stars{display:flex;gap:6px;font-size:54px;line-height:1}
+.st{color:rgba(255,255,255,.14)}
+.st.old{color:#a8862a}
+.st.on{color:var(--g);animation:sp .5s backwards;text-shadow:0 3px 0 #8a5a00}
+@keyframes sp{from{transform:scale(0) rotate(-120deg)}}
+.crit{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:5px;text-align:left}
+.crit li{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.22);border-radius:12px;padding:8px 10px;font-weight:800;font-size:14px}
+.crit li i{font-style:normal;width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:14px;background:rgba(255,255,255,.1);color:var(--mut)}
+.crit li.ok i{background:#3fae6a;color:#fff}
+.crit li.was i{background:#8a6d1e;color:#fff}
+.rws{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.rw{background:rgba(0,0,0,.25);border-radius:14px;padding:8px 14px;font:22px 'Lilita One',sans-serif;display:flex;align-items:center;gap:6px}
+.rw.xp{color:#c4b8ff}
+.row{display:flex;gap:8px;width:100%;flex-wrap:wrap}
+.row .btn{flex:1}
+.tip{background:rgba(0,0,0,.25);border-radius:12px;padding:10px;font-size:14px;color:#dfe4ff;width:100%}
+.hz{background:rgba(255,154,60,.12);border:2px solid rgba(255,154,60,.35);border-radius:14px;padding:10px;font-weight:800;font-size:14px;width:100%}
+.foes{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.chest{width:120px;height:110px;display:grid;place-items:center;animation:wob 1s ease-in-out infinite}
+.chest.open{animation:none}
+@keyframes wob{0%,100%{transform:rotate(0)}10%{transform:rotate(-8deg)}20%{transform:rotate(8deg)}30%{transform:rotate(0)}}
+.chestR{font:28px 'Lilita One',sans-serif;color:var(--g);animation:pop .3s}
+.days{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+.day{background:rgba(0,0,0,.25);border-radius:12px;padding:8px 2px;font-weight:900;font-size:12px}
+.day b{display:block;font:17px 'Lilita One',sans-serif;color:var(--g)}
+.day.done{opacity:.4}.day.today{box-shadow:inset 0 0 0 3px var(--g);background:rgba(255,210,63,.15)}
+.mods{display:flex;flex-direction:column;gap:6px;width:100%}
+.mods div{background:rgba(0,0,0,.25);border-radius:12px;padding:8px 10px;text-align:left;font-weight:800;font-size:14px}
+.mods b{color:#9fffd9}
+#toast{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-220%);opacity:0;background:linear-gradient(#3fae6a,#2a8a52);color:#fff;font-weight:900;padding:10px 16px;border-radius:14px;z-index:30;transition:transform .3s;box-shadow:0 6px 0 rgba(0,0,0,.3);font-size:14px;max-width:90%;text-align:center;pointer-events:none}
+#toast.on{transform:translate(-50%,0);opacity:1}
+</style>
+<div id="modal" class="modal" role="dialog" aria-modal="true"></div>
+<div id="toast"></div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script>if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(function(){})</script>
+</body>
+</html>
