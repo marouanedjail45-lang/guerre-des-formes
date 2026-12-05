@@ -1,5 +1,5 @@
 // PRISMA — moteur : simulation, physique des orbes, ennemis, réactions, rendu néon
-import { TAU, clamp, lerp, rng, ELEM, STATUS_ELEMS, REACT, reactKey, FOES, waveDef, hpScale, CHARS, CARDS, RAR } from './data.js';
+import { TAU, clamp, lerp, rng, ELEM, STATUS_ELEMS, REACT, reactKey, FOES, waveDef, hpScale, CHARS, CARDS, RAR, EVENTS, PACTS, STORY, ULTS } from './data.js';
 
 const WW = 420; // largeur du monde
 const BASE_DMG = 10, BASE_SPD = 440;
@@ -123,7 +123,7 @@ export class Game {
     this.st = { dmg: 1 + 0.06 * (meta.pow || 0), rate: 1, speed: 1, size: 1, crit: 0.05, critMul: 2, pierce: 0,
       magnet: 70 * (1 + 0.2 * (meta.mag || 0)), catchR: 38, pspeed: 1, maxhp: 100 + 15 * (meta.vit || 0),
       nova: 0, sat: 0, beam: 0, gerbe: 0, wallBonus: 0, regen: 0, xpMul: 1, reactMul: 1, prisme: 0, comboT: 0, comboDmg: 0,
-      burnMul: 1, elem: {} };
+      burnMul: 1, glass: 0, elem: {} };
     this.orbs = []; this.taken = {};
     ch.orbs.forEach(t => this.addOrb(t));
     for (let i = 0; i < (meta.orb || 0); i++) this.addOrb('lumiere');
@@ -139,7 +139,9 @@ export class Game {
     this.rerolls = meta.reroll || 0; this.revive = meta.revive ? 1 : 0;
     this.beamT = 3; this.satA = 0; this.prismeCd = 0; this.gemChain = 0; this.gemChainT = 0;
     this.wave = 0; this.waveT = 0; this.spawnT = 2; this.breakT = 1.2; this.boss = null; this.won = false; this.winT = 0;
-    this.mode = 'play'; this.over = false;
+    this.foeSpd = 1; this.foeHp = 1; this.scoreMul = 1; this.ult = 0; this.ultFx = []; this.ultFlash = 0; this.ults = 0; this.pacts = 0;
+    this.shield = 0; this.ev = {}; this.teles = []; this.dawn = 0; this.waveHurt = 0; this.cleanWaves = 0; this.lastEvent = 0;
+    this.mode = 'play'; this.over = false; this.runId = (this.runId || 0) + 1;
     if (!demo) { this.au.intensity = 0.1; }
     this.hudDirty = true;
   }
@@ -173,6 +175,9 @@ export class Game {
     this.updateGems(dt);
     this.updateSparks(dt);
     this.updateExtras(dt);
+    this.updateTeles(dt);
+    this.updateUlt(dt);
+    if (this.demo && this.ult >= 1 && Math.random() < 0.01) this.ultimate();
     this.updateFx(dt);
     if (this.winT > 0) { this.winT -= rdt; if (this.winT <= 0 && this.mode === 'play') this.finish(true); }
     if (this.mode === 'dying') { this.dyingT -= rdt; if (this.dyingT <= 0) this.finish(false); }
@@ -271,10 +276,10 @@ export class Game {
     }
   }
   wallHit(b) { b.wall++; if (!this.demo) this.au.wall(); this.burst(b.x, b.y, ELEM[b.type].glow, 2, 60); }
-  loseBall(b) { if (b.orb) { b.orb.state = 'cool'; b.orb.t = 0.3; } }
+  loseBall(b) { if (b.orb) { b.orb.state = 'cool'; b.orb.t = 0.3; if (this.st.glass && this.mode === 'play' && !this.demo) { this.hp -= this.st.glass; if (this.hp <= 0) this.hurt(0); } } }
   catchBall(b) {
     const p = this.p, perfect = Math.abs(b.x - p.x) < this.st.catchR * 0.35;
-    this.combo += perfect ? 2 : 1; this.comboTimer = 3 + this.st.comboT; this.maxCombo = Math.max(this.maxCombo, this.combo);
+    this.combo += perfect ? 2 : 1; this.ult = Math.min(1, this.ult + (perfect ? 0.012 : 0.006)); this.comboTimer = 3 + this.st.comboT; this.maxCombo = Math.max(this.maxCombo, this.combo);
     p.squash = 1.2;
     this.ring(b.x, b.y, ELEM[b.type].glow, 46, 0.35, 3);
     this.burst(b.x, b.y, ELEM[b.type].col, 10, 180);
@@ -299,6 +304,7 @@ export class Game {
     const crit = this.R() < this.st.crit; if (crit) dmg *= this.st.critMul;
     this.damage(e, dmg, crit, ELEM[b.type].col);
     this.applyElem(e, b.type, dmg, true);
+    if (e.type === 'phalene' && !e.dead && !(e.frozen > 0) && (e.teleT || 0) < e.t) { e.teleT = e.t + 1.1; this.burst(e.x, e.y, '#9fdcff', 10, 160); e.x = clamp(e.x + this.R.range(-110, 110), e.r, WW - e.r); e.y = Math.max(20, e.y - this.R.range(10, 60)); this.ring(e.x, e.y, '#9fdcff', 30, 0.3, 3); }
     if (!this.demo) this.au.hit(crit);
     if (crit && !e.boss) this.freeze = Math.max(this.freeze, 0.025);
     this.burst(b.x, b.y, ELEM[b.type].glow, crit ? 8 : 4, crit ? 220 : 140);
@@ -345,7 +351,7 @@ export class Game {
   }
   react(e, el, s, dmg) {
     const key = reactKey(el, s), R = REACT[key], M = this.st.reactMul, rad = 1 + (M - 1) * 0.35;
-    this.reacts++; this.clearSt(e, s);
+    this.reacts++; this.clearSt(e, s); this.ult = Math.min(1, this.ult + 0.02);
     const first = !this.reactSet[key]; this.reactSet[key] = (this.reactSet[key] || 0) + 1;
     this.addText(e.x, e.y - e.r - 14, R.name, R.col, 17, true);
     this.ring(e.x, e.y, R.col, 70 * rad, 0.4, 5);
@@ -370,11 +376,13 @@ export class Game {
   // ---------- ennemis ----------
   spawnFoe(type, x, y, elite) {
     const d = FOES[type], hs = hpScale(this.wave) * (this.daily ? 1.05 : 1);
-    const e = { type, x, y, r: d.r * (elite ? 1.25 : 1), hp: d.hp * 1.4 * hs * (elite ? 4.5 : 1), spd: d.spd * 1.3 * (1 + Math.min(this.wave, 20) * 0.02),
+    const e = { type, x, y, r: d.r * (elite ? 1.25 : 1), hp: d.hp * 1.4 * hs * (elite ? 4.5 : 1) * this.foeHp, spd: d.spd * 1.3 * (1 + Math.min(this.wave, 20) * 0.02) * this.foeSpd * (this.ev.eclipse ? 1.25 : 1),
       dmg: d.dmg * (elite ? 2 : 1), xp: d.xp * (elite ? 6 : 1), score: d.score * (elite ? 5 : 1), col: d.col, elite, boss: !!d.boss,
       seed: Math.random() * 100, flash: 0, hitT: 0, shieldFlash: 0, burn: 0, chill: 0, frozen: 0, shock: 0, poison: 0, pStacks: 0, armor: 0, dotAcc: 0, dotT: 0,
       blink: Math.random() * 4, shootT: 2 + Math.random() * 2, stopY: this.R.range(0.18, 0.42) * this.H, satCd: 0, beamCd: 0, t: 0 };
     e.maxhp = e.hp; this.seenTypes.add(type);
+    if (elite) { e.affix = this.R.pick(['rapide', 'regen', 'geant']); if (e.affix === 'rapide') e.spd *= 1.6; if (e.affix === 'geant') { e.r *= 1.25; e.hp = e.maxhp = e.hp * 1.6; } }
+    if (type === 'comete') { e.hp = e.maxhp = d.hp * hs; e.dir = this.R() < 0.5 ? 1 : -1; e.x = e.dir > 0 ? -30 : WW + 30; e.y = this.R.range(0.12, 0.3) * this.H; }
     if (type === 'oeil' || type === 'couronne') {
       e.hp = e.maxhp = d.hp * (1 + 0.55 * Math.floor((this.wave - 1) / 5)) * (this.wave > 10 ? hpScale(this.wave) / hpScale(10) : 1);
       e.atkT = 2.5; e.sumT = 6; e.spiralT = 0; e.shardT = 0; this.boss = e;
@@ -402,7 +410,7 @@ export class Game {
     }
     if (W.boss && this.waveT > 2.5 && !this.boss && !this.bossSpawned) {
       this.bossSpawned = true; const b = this.spawnFoe(W.boss, WW / 2, -80);
-      if (!this.demo) { this.au.roar(); this.hk.boss && this.hk.boss(FOES[W.boss].name); }
+      if (!this.demo) { this.au.roar(); this.hk.boss && this.hk.boss(FOES[W.boss].name); this.say(W.boss, 'intro'); }
       this.shakeIt(10);
     }
     if (!W.boss && this.waveT >= W.dur) this.breakT = 2.6;
@@ -412,8 +420,11 @@ export class Game {
     const W = waveDef(this.wave);
     const pal = Math.floor((this.wave - 1) / 2) % PAL.length;
     if (pal !== this.palI) { this.prevPal = this.palI; this.palI = pal; this.palFade = 0; }
+    if (this.wave > 1 && this.waveHurt === 0) this.cleanWaves++;
+    this.waveHurt = 0; this.ev = {};
     if (!this.demo) {
-      this.hk.banner && this.hk.banner(this.wave > 10 ? 'NUIT ÉTERNELLE' : 'VAGUE ' + this.wave, W.name, !!W.boss);
+      this.hk.banner && this.hk.banner(this.wave > 10 ? 'NUIT ÉTERNELLE' : 'VAGUE ' + this.wave, W.name, !!W.boss, STORY.waves[this.wave] || '');
+      if (!W.boss && this.wave >= 3 && this.wave - this.lastEvent >= 2 && this.R() < 0.6) { this.lastEvent = this.wave; const id = this.runId; setTimeout(() => { if (id === this.runId) this.startEvent(); }, 2900); }
       this.au.intensity = clamp(0.15 + this.wave * 0.09, 0, 1);
     }
   }
@@ -462,6 +473,14 @@ export class Game {
         e.ang += dt * 0.9; e.x = pa.x + Math.cos(e.ang) * (pa.r + 42); e.y = pa.y + Math.sin(e.ang) * (pa.r + 42); continue;
       }
       if (e.boss) { this.updateBoss(e, dt, f); continue; }
+      if (e.affix === 'regen' && e.hp < e.maxhp) e.hp = Math.min(e.maxhp, e.hp + e.maxhp * 0.04 * dt);
+      if (e.type === 'comete') {
+        e.x += e.dir * 95 * dt; e.y += Math.sin(e.t * 3) * 20 * dt;
+        if (Math.random() < 0.8) this.parts.push({ x: e.x - e.dir * 10, y: e.y + (Math.random() - 0.5) * 8, vx: -e.dir * 40, vy: 0, t: 0.6, t0: 0.6, col: '#ffd23f', s: 3, g: 0 });
+        if ((e.dir > 0 && e.x > WW + 40) || (e.dir < 0 && e.x < -40)) { e.dead = true; if (!this.demo) this.addText(WW / 2, this.H * 0.3, 'Elle s’est enfuie…', '#ffd23f', 15, true); }
+        continue;
+      }
+      if (e.type === 'phalene') e.x += Math.cos(e.t * 2.2 + e.seed) * 55 * f * dt;
       if (e.type === 'cracheur' && e.y >= e.stopY) {
         e.shootT -= dt * f;
         if (e.shootT <= 0) { e.shootT = 2.6 + Math.random(); this.fireShot(e.x, e.y + e.r, Math.atan2(p.y - e.y, p.x - e.x), 115); }
@@ -471,7 +490,7 @@ export class Game {
         if (e.type === 'fileuse') e.x += Math.sin(e.t * 3.2 + e.seed) * 70 * f * dt;
       }
       e.x = clamp(e.x, e.r, WW - e.r);
-      if (e.y + e.r * 0.4 > this.railY) { this.hurt(e.dmg); e.dead = true; this.burst(e.x, this.railY, '#ff3d5a', 22, 260); this.ring(e.x, this.railY, '#ff3d5a', 60, 0.4, 4); }
+      if (e.y + e.r * 0.4 > this.railY && e.type !== 'comete') { this.hurt(e.dmg); e.dead = true; this.burst(e.x, this.railY, '#ff3d5a', 22, 260); this.ring(e.x, this.railY, '#ff3d5a', 60, 0.4, 4); }
     }
     // séparation douce
     const g = this.grid || this.buildGrid();
@@ -494,7 +513,10 @@ export class Game {
     if (e.y < ty) e.y += 60 * dt; else e.y = ty + Math.sin(e.t * 0.9) * 14;
     e.x = WW / 2 + Math.sin(e.t * (e.type === 'oeil' ? 0.55 : 0.4)) * (WW / 2 - e.r - 30);
     const rage = e.hp < e.maxhp * 0.5;
+    if (rage && !e.raged) { e.raged = true; this.say(e.type, 'rage'); this.ring(e.x, e.y, e.col, 260, 0.8, 10); this.shakeIt(14); this.flash = 0.5; if (!this.demo) this.au.roar(); e.atkT = 1; }
     if (e.y < ty - 4) return;
+    e.tele = (e.tele || 5) - dt * (rage ? 1.4 : 1);
+    if (e.tele <= 0) { e.tele = e.type === 'oeil' ? 8 : 9; this.bossSpecial(e, rage); }
     e.atkT -= dt * (f || 0.3); e.sumT -= dt;
     if (e.type === 'oeil') {
       if (e.atkT <= 0) {
@@ -511,6 +533,110 @@ export class Game {
       if (e.shardT > 12 && !this.foes.some(o => o.shard && !o.dead)) { e.shardT = 0; this.makeShards(e); this.ring(e.x, e.y, '#d58bff', e.r + 60, 0.6, 5); }
     }
   }
+  bossSpecial(e, rage) {
+    const p = this.p;
+    if (e.type === 'oeil') {
+      const ang = Math.atan2(p.y - 10 - e.y, p.x - e.x);
+      this.teles.push({ kind: 'laser', x: e.x, y: e.y, ang, t: 1.0, fire: 0.45, owner: e, dmg: 18 });
+      if (rage) this.teles.push({ kind: 'laser', x: e.x, y: e.y, ang: ang + (this.R() < 0.5 ? 0.35 : -0.35), t: 1.3, fire: 0.45, owner: e, dmg: 18 });
+    } else {
+      const n = rage ? 4 : 3;
+      for (let k = 0; k < n; k++) { const x = k === 0 ? p.x : this.R.range(30, WW - 30); this.teles.push({ kind: 'col', x, w: 44, t: 1.1 + k * 0.15, fire: 0.35, dmg: 16 }); }
+    }
+  }
+  updateTeles(dt) {
+    const p = this.p;
+    for (const t of this.teles) {
+      t.t -= dt;
+      if (t.kind === 'laser' && t.owner && !t.owner.dead && t.t > 0) { t.x = t.owner.x; t.y = t.owner.y; }
+      if (t.t <= 0 && !t.hit) {
+        t.hit = true; this.shakeIt(7); if (!this.demo) this.au.beam();
+        let touch = false;
+        if (t.kind === 'laser') { const dx = Math.cos(t.ang), dy = Math.sin(t.ang), px = p.x - t.x, py = p.y - 20 - t.y, proj = px * dx + py * dy; touch = proj > 0 && Math.abs(px * dy - py * dx) < 24; }
+        else touch = Math.abs(p.x - t.x) < t.w / 2 + 10;
+        if (touch) this.hurt(t.dmg);
+      }
+      if (t.t <= -t.fire) t.done = true;
+    }
+    this.teles = this.teles.filter(t => !t.done);
+  }
+  say(boss, k) { const l = STORY.boss[boss]; if (l && l[k] && !this.demo) this.hk.say && this.hk.say(FOES[boss].name, l[k]); }
+
+  // ---------- événements ----------
+  startEvent(force) {
+    if (this.mode !== 'play' && this.mode !== 'levelup') return;
+    const pool = EVENTS.filter(e => !(e.id === 'benediction' && this.hp > this.st.maxhp * 0.8));
+    let tot = pool.reduce((a, e) => a + e.w, 0), r = this.R() * tot, ev = pool[0];
+    for (const e of pool) { r -= e.w; if (r <= 0) { ev = e; break; } }
+    if (force) ev = EVENTS.find(e => e.id === force);
+    this.hk.event && this.hk.event(ev);
+    if (!this.demo) this.au.pick();
+    switch (ev.id) {
+      case 'eclipse': this.ev.eclipse = true; for (const e of this.foes) if (!e.boss) e.spd *= 1.25; break;
+      case 'comete': { const id = this.runId; setTimeout(() => { if (id === this.runId) this.spawnFoe('comete', 0, 0); }, 900); break; }
+      case 'pluie': for (let k = 0; k < 45; k++) this.gems.push({ x: 20 + Math.random() * (WW - 40), y: -20 - Math.random() * 400, vx: 0, vy: 120, v: Math.random() < 0.15 ? 5 : 1, kind: 'xp', t: 0 }); break;
+      case 'nuee': for (let k = 0; k < 14; k++) this.spawnFoe('fileuse', WW / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 26, -20 - Math.ceil(k / 2) * 22); break;
+      case 'benediction': this.heal(this.st.maxhp * 0.4); this.shield += 3; this.ring(this.p.x, this.p.y, '#ffd23f', 160, 0.8, 8); break;
+      case 'pacte': { const id = this.runId; setTimeout(() => { if (id === this.runId) this.openPact(); }, 1200); break; }
+    }
+  }
+  openPact() {
+    if (this.mode !== 'play' || this.demo) return;
+    this.mode = 'levelup';
+    const pool = PACTS.filter(p => p.id !== 'p_refus'), out = [];
+    while (out.length < 2) { const c = this.R.pick(pool); if (!out.includes(c)) out.push(c); }
+    out.push(PACTS.find(p => p.id === 'p_refus'));
+    this.hk.levelUp && this.hk.levelUp(out, 'pact');
+  }
+
+  // ---------- Éveil (ultime) ----------
+  ultimate() {
+    if (this.ult < 1 || this.mode !== 'play') return false;
+    const U = ULTS[this.char.ult] || ULTS.aube, p = this.p, base = BASE_DMG * this.st.dmg;
+    this.ult = 0; this.ults++; this.ultFlash = 1; this.ultCol = U.col; this.freeze = 0.12; this.shakeIt(14);
+    this.addText(WW / 2, this.H * 0.42, U.name, U.col, 28, true);
+    this.ring(p.x, p.y, U.col, 500, 0.9, 14); this.ring(p.x, p.y, '#ffffff', 300, 0.6, 6);
+    if (!this.demo) { this.au.ult(); this.vib([20, 30, 60]); }
+    const live = () => this.foes.filter(e => !e.dead && e.y > -10);
+    switch (this.char.ult) {
+      case 'meteores': for (let k = 0; k < 16; k++) this.ultFx.push({ kind: 'meteor', t: k * 0.12, done: false }); break;
+      case 'tempete': for (let k = 0; k < 20; k++) this.ultFx.push({ kind: 'strike', t: k * 0.11 }); break;
+      case 'hiver': for (const e of live()) { if (!e.boss) e.frozen = 3.5; else e.chill = 4; e.armor = 6; e.slowF = 0.5; this.burst(e.x, e.y, '#c8f6ff', 8, 120); } this.flash = 0.4; break;
+      case 'nuit': {
+        for (const b of [...this.balls]) for (let k = 0; k < 3; k++) this.spawnBall('spectre', b.x, b.y, Math.atan2(b.vy, b.vx) + (k - 1) * 0.5 + Math.PI * 0.15, null, 1.5, true);
+        for (const e of live()) { e.pStacks = Math.min(16, (e.pStacks || 0) + 5); e.poison = 6; e.pDps = (3 + 1.5 * (this.st.elem.venin || 1)) * this.st.dmg; }
+        break;
+      }
+      case 'arc': for (const [k, el] of ['braise', 'givre', 'foudre', 'venin'].entries()) this.ultFx.push({ kind: 'arc', t: k * 0.35, el }); break;
+      default: for (const e of live()) this.damage(e, base * (e.boss ? 4 : 7), true, '#ffffff'); this.shots = []; this.flash = 0.9;
+    }
+    return true;
+  }
+  updateUlt(dt) {
+    this.ultFlash = Math.max(0, this.ultFlash - dt * 1.5);
+    const base = BASE_DMG * this.st.dmg;
+    for (const u of this.ultFx) {
+      u.t -= dt; if (u.t > 0 || u.done) continue;
+      const live = this.foes.filter(e => !e.dead && e.y > 0 && !e.shard);
+      const tg = live.length ? live[(Math.random() * live.length) | 0] : null;
+      if (u.kind === 'meteor') {
+        if (!u.x) { u.x = tg ? tg.x : 40 + Math.random() * (WW - 80); u.y = tg ? tg.y : this.H * 0.3; u.fall = 0.35; }
+        u.fall -= dt; if (u.fall > 0) continue;
+        u.done = true; this.ring(u.x, u.y, '#ff7a3d', 70, 0.4, 6); this.burst(u.x, u.y, '#ffb27a', 18, 260); if (!this.demo) this.au.boom(); this.shakeIt(4);
+        for (const e of live) if ((e.x - u.x) ** 2 + (e.y - u.y) ** 2 < (60 + e.r) ** 2) { this.damage(e, base * 3.5, false, '#ff9a5c'); this.applyElem(e, 'braise', base, false); }
+      } else if (u.kind === 'strike') {
+        u.done = true; if (!tg) continue;
+        this.bolt(tg.x + (Math.random() - 0.5) * 40, -10, tg.x, tg.y, '#fff27a'); this.ring(tg.x, tg.y, '#fff27a', 40, 0.3, 4);
+        this.damage(tg, base * 3, true, '#fff27a'); this.applyElem(tg, 'foudre', base * 2, true); if (!this.demo) this.au.zap();
+      } else if (u.kind === 'arc') {
+        u.done = true; this.flash = 0.25;
+        for (const e of live) { this.applyElem(e, u.el, base * 2, false); this.damage(e, base * 1.2, false, ELEM[u.el].col); }
+        this.ring(this.p.x, this.p.y, ELEM[u.el].glow, 520, 0.6, 10);
+      }
+    }
+    this.ultFx = this.ultFx.filter(u => !u.done);
+  }
+
   fireShot(x, y, a, s) { this.shots.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 6, t: 0 }); if (!this.demo) this.au.shoot(); }
   updateShots(dt) {
     const p = this.p;
@@ -527,10 +653,13 @@ export class Game {
     this.burst(e.x, e.y, e.col, Math.min(40, 8 + e.r), 120 + e.r * 6);
     this.burst(e.x, e.y, '#ffffff', 5, 80);
     this.ring(e.x, e.y, e.col, e.r * 2.2, 0.35, 3);
+    for (let k = 0, n = Math.min(10, 3 + (e.r / 5) | 0); k < n && this.parts.length < 600; k++) { const a = Math.random() * TAU, sp = 60 + Math.random() * 160; this.parts.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, t: 0.7, t0: 0.7, col: '#1a0a2e', edge: e.col, s: 3 + Math.random() * e.r * 0.25, g: 1, tri: true, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14 }); }
     if (!this.demo) this.au.kill(big);
     if (e.shard) { this.score += 50; return; }
     this.kills++;
-    this.score += Math.round(e.score * (1 + Math.min(this.combo, 60) * 0.05) * (1 + (this.wave - 1) * 0.15));
+    this.ult = Math.min(1, this.ult + (e.boss ? 0.3 : e.elite ? 0.08 : 0.011));
+    if (e.type === 'comete') { this.gems.push({ x: e.x, y: e.y, vx: 0, vy: -50, v: 1, kind: 'chest', t: 0 }); this.addText(e.x, e.y - 30, 'TRÉSOR !', '#ffd23f', 20, true); }
+    this.score += Math.round(this.scoreMul * e.score * (1 + Math.min(this.combo, 60) * 0.05) * (1 + (this.wave - 1) * 0.15));
     let xp = e.xp;
     while (xp > 0) { const v = xp >= 25 ? 25 : xp >= 5 ? 5 : 1; xp -= v; this.gems.push({ x: e.x + (Math.random() - 0.5) * e.r, y: e.y + (Math.random() - 0.5) * e.r, vx: (Math.random() - 0.5) * 90, vy: -60 - Math.random() * 60, v, kind: 'xp', t: 0, mag: false }); }
     if (this.R() < 0.012 && !this.demo) this.gems.push({ x: e.x, y: e.y, vx: 0, vy: -40, v: 15, kind: 'heart', t: 0 });
@@ -539,7 +668,7 @@ export class Game {
     if (e.boss) this.bossDown(e);
   }
   bossDown(e) {
-    this.boss = null; this.shakeIt(18); this.flash = 1; this.freeze = 0.25; this.slow = 0.2;
+    this.boss = null; this.teles = []; this.say(e.type, 'death'); this.shakeIt(18); this.flash = 1; this.freeze = 0.25; this.slow = 0.2;
     for (let k = 0; k < 4; k++) setTimeout(() => this.ring(e.x, e.y, ['#ffffff', e.col, '#ffd23f', '#7b5bff'][k], 140 + k * 60, 0.7, 8), k * 120);
     this.clearing = true; for (const o of this.foes) if (!o.dead && o !== e && !o.boss) { o.hp = 0; this.kill(o); } this.clearing = false;
     for (const g of this.gems) g.mag = true;
@@ -550,6 +679,8 @@ export class Game {
   hurt(d) {
     if (this.mode !== 'play') return;
     if (this.demo) return;
+    if (this.shield > 0 && d > 0) { this.shield--; this.ring(this.p.x, this.p.y - 20, '#ffd23f', 60, 0.4, 5); this.addText(this.p.x, this.p.y - 50, 'BOUCLIER', '#ffd23f', 15, true); this.au.shield(); return; }
+    this.waveHurt++;
     this.hp -= d; this.hurts = (this.hurts || 0) + 1; this.p.hurt = 0.4; this.hurtFlash = 0.5; this.shakeIt(8); this.combo = 0; this.comboTimer = 0;
     this.au.hurt(); this.vib(40);
     this.addText(this.p.x, this.p.y - 40, '−' + Math.round(d), '#ff4d6a', 18, true);
@@ -565,7 +696,7 @@ export class Game {
   finish(won) {
     this.mode = 'over'; this.au.intensity = 0.05;
     const res = { won, score: this.score, wave: this.wave, time: this.time, kills: this.kills, maxCombo: this.maxCombo, reacts: this.reacts,
-      reactSet: { ...this.reactSet }, lvl: this.lvl, char: this.char.id, seed: this.seed, daily: this.daily, orbs: this.orbs.map(o => o.type), taken: { ...this.taken } };
+      reactSet: { ...this.reactSet }, lvl: this.lvl, char: this.char.id, ults: this.ults, pacts: this.pacts, cleanWaves: this.cleanWaves, seed: this.seed, daily: this.daily, orbs: this.orbs.map(o => o.type), taken: { ...this.taken } };
     this.hk.over && this.hk.over(res);
   }
   continueEndless() { this.mode = 'play'; this.breakT = 2; }
@@ -590,7 +721,7 @@ export class Game {
   }
   collect(g) {
     if (g.kind === 'xp') {
-      this.xp += g.v * this.st.xpMul; this.gemChain++; this.gemChainT = 0.4; if (!this.demo) this.au.gem(this.gemChain);
+      this.xp += g.v * this.st.xpMul * (this.ev.eclipse ? 2 : 1); this.gemChain++; this.gemChainT = 0.4; if (!this.demo) this.au.gem(this.gemChain);
       while (this.xp >= this.xpNext) { this.xp -= this.xpNext; this.lvl++; this.xpNext = this.needXp(this.lvl); this.pendingLvl++; }
       if (this.pendingLvl > 0 && this.mode === 'play') this.openLevel(false);
     } else if (g.kind === 'heart') { this.heal(15); if (!this.demo) this.au.pick(); }
@@ -618,7 +749,7 @@ export class Game {
     return out;
   }
   takeCard(c) {
-    this.taken[c.id] = (this.taken[c.id] || 0) + 1; c.apply(this);
+    this.taken[c.id] = (this.taken[c.id] || 0) + 1; c.apply(this); if (c.id.startsWith('p_') && c.id !== 'p_refus') this.pacts++;
     if (!this.demo) { this.burst(this.p.x, this.p.y - 20, RAR[c.rar].col, 30, 300); this.ring(this.p.x, this.p.y, RAR[c.rar].col, 120, 0.5, 6); }
   }
   resumeFromLevel() {
@@ -643,6 +774,7 @@ export class Game {
     const p = this.p;
     this.prismeCd -= dt;
     if (this.palFade < 1) this.palFade = Math.min(1, this.palFade + dt * 0.5);
+    if (this.won) this.dawn = Math.min(1, this.dawn + dt * 0.45);
     // satellites
     if (this.st.sat) {
       this.satA += dt * 2.6;
@@ -679,7 +811,7 @@ export class Game {
   shakeIt(v) { if (this.settings.shake) this.shake = Math.min(22, Math.max(this.shake, v)); }
   vib(ms) { if (this.settings.haptics && !this.demo) try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} }
   updateFx(dt) {
-    for (const p of this.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) { p.vx *= Math.pow(0.04, dt); p.vy = p.vy * Math.pow(0.04, dt) + 60 * dt; } }
+    for (const p of this.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.tri) { p.rot += p.vr * dt; p.vy += 200 * dt; } if (p.g) { p.vx *= Math.pow(0.04, dt); p.vy = p.vy * Math.pow(0.04, dt) + 60 * dt; } }
     this.parts = this.parts.filter(p => p.t > 0);
     for (const r of this.rings) r.t -= dt; this.rings = this.rings.filter(r => r.t > 0);
     for (const b of this.bolts) b.t -= dt; this.bolts = this.bolts.filter(b => b.t > 0);
@@ -730,6 +862,7 @@ export class Game {
     for (const e of this.foes) this.drawFoe(c, e, now);
     this.drawShots(c, now);
     this.drawBeams(c, now);
+    this.drawTeles(c, now);
     this.drawBalls(c);
     this.drawPlayer(c, now);
     this.drawFx(c);
@@ -737,6 +870,16 @@ export class Game {
   }
   drawPost(c) {
     const H = this.H;
+    if (this.ev && this.ev.eclipse && this.p) {
+      const g = c.createRadialGradient(this.p.x, this.p.y - 120, 60, this.p.x, this.p.y - 120, H * 0.75);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,8,.72)'); c.fillStyle = g; c.fillRect(-20, -20, WW + 40, H + 40);
+    }
+    if (this.dawn > 0) {
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgba(255,190,120,${0.05 * this.dawn})`); g.addColorStop(0.6, `rgba(255,140,170,${0.25 * this.dawn})`); g.addColorStop(1, `rgba(255,220,140,${0.5 * this.dawn})`);
+      c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(-20, -20, WW + 40, H + 40);
+      c.drawImage(glow('#ffd23f'), WW / 2 - 300, this.railY - 160 - 120 * this.dawn, 600, 400); c.globalCompositeOperation = 'source-over';
+    }
+    if (this.ultFlash > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = this.ultFlash * 0.5; c.fillStyle = this.ultCol || '#fff'; c.fillRect(-20, -20, WW + 40, H + 40); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
     if (this.hurtFlash > 0) { const g = c.createRadialGradient(WW / 2, H / 2, H * 0.25, WW / 2, H / 2, H * 0.75); g.addColorStop(0, 'rgba(255,0,40,0)'); g.addColorStop(1, `rgba(255,20,60,${this.hurtFlash * 0.7})`); c.fillStyle = g; c.fillRect(-20, -20, WW + 40, H + 40); }
     if (this.flash > 0) { c.fillStyle = `rgba(255,255,255,${this.flash * 0.45})`; c.fillRect(-20, -20, WW + 40, H + 40); }
     if (this.p && this.hp < this.st.maxhp * 0.3 && this.mode === 'play') { const a = 0.18 + Math.sin(performance.now() / 160) * 0.08; const g = c.createRadialGradient(WW / 2, H / 2, H * 0.35, WW / 2, H / 2, H * 0.75); g.addColorStop(0, 'rgba(255,0,40,0)'); g.addColorStop(1, `rgba(255,20,60,${a})`); c.fillStyle = g; c.fillRect(-20, -20, WW + 40, H + 40); }
@@ -784,6 +927,30 @@ export class Game {
       c.beginPath(); c.moveTo(0, -e.r); c.lineTo(e.r * 0.65, 0); c.lineTo(0, e.r); c.lineTo(-e.r * 0.65, 0); c.closePath(); c.fill(); c.stroke(); c.restore(); return;
     }
     if (e.type === 'oeil') return this.drawEye(c, e, now);
+    if (e.type === 'comete') {
+      c.globalCompositeOperation = 'lighter'; c.drawImage(glow('#ffd23f'), e.x - 50, e.y - 50, 100, 100); c.globalCompositeOperation = 'source-over';
+      c.save(); c.translate(e.x, e.y); c.rotate(now * 3); c.fillStyle = e.flash > 0 ? '#fff' : '#fff2b0'; c.beginPath();
+      for (let k = 0; k < 10; k++) { const r = k % 2 ? e.r * 0.45 : e.r; c.lineTo(Math.cos(k * Math.PI / 5) * r, Math.sin(k * Math.PI / 5) * r); } c.closePath(); c.fill(); c.restore();
+      const w = e.r * 2; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(e.x - w / 2, e.y - e.r - 10, w, 4); c.fillStyle = '#ffd23f'; c.fillRect(e.x - w / 2, e.y - e.r - 10, w * Math.max(0, e.hp / e.maxhp), 4);
+      return;
+    }
+    if (e.type === 'pilier') {
+      const r = e.r, fl = e.flash > 0;
+      c.fillStyle = fl ? '#ffffff' : '#06101c'; c.strokeStyle = e.col; c.lineWidth = 3;
+      c.beginPath(); for (let k = 0; k < 6; k++) { const a = k * TAU / 6 + Math.PI / 6; c.lineTo(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r * 1.15); } c.closePath(); c.fill(); c.stroke();
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 + Math.sin(now * 2 + e.seed) * 0.2; c.strokeStyle = '#9ff4ff'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(e.x, e.y - r * 1.15); c.lineTo(e.x, e.y + r * 1.15); c.moveTo(e.x - r * 0.86, e.y - r * 0.57); c.lineTo(e.x + r * 0.86, e.y + r * 0.57); c.moveTo(e.x + r * 0.86, e.y - r * 0.57); c.lineTo(e.x - r * 0.86, e.y + r * 0.57); c.stroke();
+      c.drawImage(glow('#3dd6ff'), e.x - 14, e.y - 14, 28, 28); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      this.drawStatus(c, e, now);
+      if (e.hp < e.maxhp) { const w = r * 1.6; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(e.x - w / 2, e.y - r * 1.15 - 9, w, 4); c.fillStyle = e.col; c.fillRect(e.x - w / 2, e.y - r * 1.15 - 9, w * Math.max(0, e.hp / e.maxhp), 4); }
+      return;
+    }
+    if (e.type === 'phalene') { // ailes
+      const fl = Math.sin(now * 18 + e.seed) * 0.5 + 0.5;
+      c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(159,220,255,.35)';
+      for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(e.x + sd * e.r * 1.1, e.y - 2, e.r * (0.6 + fl * 0.5), e.r * 0.95, sd * 0.5, 0, TAU); c.fill(); }
+      c.globalCompositeOperation = 'source-over';
+    }
     if (e.type === 'couronne') return this.drawCrown(c, e, now);
     // corps
     this.blobPath(c, e, now);
@@ -804,6 +971,7 @@ export class Game {
       c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5; c.lineWidth = 10; c.strokeStyle = '#ff9a2b'; c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.lineCap = 'butt';
     }
     if (e.type === 'cracheur') { c.fillStyle = '#000'; c.beginPath(); c.ellipse(e.x, e.y + e.r * 0.45, e.r * 0.35, e.r * (e.shootT < 0.4 ? 0.3 : 0.15), 0, 0, TAU); c.fill(); c.strokeStyle = e.col; c.lineWidth = 1.5; c.stroke(); }
+    if (e.elite && e.affix) { c.font = '800 9px Outfit, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffd23f'; c.fillText(e.affix === 'rapide' ? 'RAPIDE' : e.affix === 'regen' ? 'RÉGÉNÉRANT' : 'GÉANT', e.x, e.y + e.r + 12); }
     if (e.elite) { c.fillStyle = '#ffd23f'; for (let k = -1; k <= 1; k++) { c.beginPath(); c.moveTo(e.x + k * 9 - 5, e.y - e.r - 2); c.lineTo(e.x + k * 9, e.y - e.r - 13 + Math.abs(k) * 3); c.lineTo(e.x + k * 9 + 5, e.y - e.r - 2); c.fill(); } }
     // yeux
     const look = Math.atan2(p.y - e.y, p.x - e.x), blink = e.blink < 0;
@@ -886,6 +1054,35 @@ export class Game {
     }
     c.globalCompositeOperation = 'source-over';
   }
+  drawTeles(c, now) {
+    for (const t of this.teles) {
+      if (t.t > 0) { // avertissement
+        const a = 0.35 + Math.sin(now * 30) * 0.2;
+        c.globalAlpha = a; c.strokeStyle = '#ff3d5a'; c.fillStyle = 'rgba(255,40,80,.12)'; c.lineWidth = 2; c.setLineDash([10, 8]);
+        if (t.kind === 'laser') { c.beginPath(); c.moveTo(t.x, t.y); c.lineTo(t.x + Math.cos(t.ang) * 1400, t.y + Math.sin(t.ang) * 1400); c.stroke(); }
+        else { c.fillRect(t.x - t.w / 2, 0, t.w, this.railY); c.strokeRect(t.x - t.w / 2, 0, t.w, this.railY); }
+        c.setLineDash([]); c.globalAlpha = 1;
+      } else { // tir
+        const a = 1 + t.t / t.fire;
+        c.globalCompositeOperation = 'lighter';
+        if (t.kind === 'laser') {
+          for (const [w, col] of [[44, 'rgba(255,40,90,'], [18, 'rgba(255,150,180,'], [6, 'rgba(255,255,255,']]) { c.strokeStyle = col + a + ')'; c.lineWidth = w * (0.7 + Math.random() * 0.3); c.beginPath(); c.moveTo(t.x, t.y); c.lineTo(t.x + Math.cos(t.ang) * 1400, t.y + Math.sin(t.ang) * 1400); c.stroke(); }
+        } else {
+          const g = c.createLinearGradient(t.x - t.w, 0, t.x + t.w, 0); g.addColorStop(0, 'rgba(180,60,255,0)'); g.addColorStop(0.5, `rgba(230,170,255,${a})`); g.addColorStop(1, 'rgba(180,60,255,0)');
+          c.fillStyle = g; c.fillRect(t.x - t.w, 0, t.w * 2, this.railY + 10);
+        }
+        c.globalCompositeOperation = 'source-over';
+      }
+    }
+    // météores en chute
+    c.globalCompositeOperation = 'lighter';
+    for (const u of this.ultFx) if (u.kind === 'meteor' && u.x && u.fall > 0) {
+      const f = 1 - u.fall / 0.35, mx = u.x + (1 - f) * 120, my = u.y - (1 - f) * 360;
+      c.strokeStyle = 'rgba(255,140,60,.8)'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.moveTo(mx + 40, my - 120); c.lineTo(mx, my); c.stroke(); c.lineCap = 'butt';
+      c.drawImage(glow('#ff7a3d'), mx - 30, my - 30, 60, 60); c.fillStyle = '#fff'; c.beginPath(); c.arc(mx, my, 6, 0, TAU); c.fill();
+    }
+    c.globalCompositeOperation = 'source-over';
+  }
   drawBalls(c) {
     c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
     for (const b of this.balls) {
@@ -909,6 +1106,14 @@ export class Game {
     c.beginPath(); c.ellipse(x, p.y - 4, this.st.catchR, 9, 0, 0, TAU); c.stroke();
     c.globalAlpha = 0.9; c.drawImage(glow(ch.col2), x - 70, y - 60, 140, 120);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    if (this.combo >= 10) { // aura de combo
+      const k = Math.min(1, (this.combo - 10) / 40), col = this.combo >= 50 ? `hsl(${(now * 200) % 360},100%,65%)` : this.combo >= 25 ? '#ff8ad0' : '#7fe8ff';
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 3; i++) { const a = now * 3 + i * 2.1; c.strokeStyle = col; c.globalAlpha = 0.35 + k * 0.4; c.lineWidth = 2 + k * 2; c.beginPath(); c.ellipse(x, y, 30 + i * 6 + Math.sin(a) * 3, 40 + i * 5, 0, a, a + 2.4); c.stroke(); }
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    }
+    if (this.shield > 0) { c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#ffd23f'; c.globalAlpha = 0.5 + Math.sin(now * 6) * 0.2; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 44, 0, TAU); c.stroke(); c.globalAlpha = 0.15; c.fillStyle = '#ffd23f'; c.fill(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+    if (this.ult >= 1) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 + Math.sin(now * 8) * 0.3; c.drawImage(glow(ULTS[this.char.ult].col), x - 60, y - 70, 120, 120); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
     // anneau arrière
     c.strokeStyle = ch.col; c.lineWidth = 2; c.globalAlpha = 0.6;
     c.beginPath(); c.ellipse(x, y + 4, 36, 10, 0, Math.PI, TAU); c.stroke(); c.globalAlpha = 1;
@@ -929,7 +1134,16 @@ export class Game {
   }
   drawFx(c) {
     c.globalCompositeOperation = 'lighter';
+    c.globalCompositeOperation = 'source-over';
     for (const p of this.parts) {
+      if (!p.tri) continue;
+      const a = p.t / p.t0; c.globalAlpha = Math.min(1, a * 1.5);
+      c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = p.col; c.strokeStyle = p.edge; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(0, -p.s); c.lineTo(p.s * 0.8, p.s * 0.6); c.lineTo(-p.s * 0.7, p.s * 0.5); c.closePath(); c.fill(); c.stroke(); c.restore();
+    }
+    c.globalCompositeOperation = 'lighter';
+    for (const p of this.parts) {
+      if (p.tri) continue;
       const a = p.t / p.t0; c.globalAlpha = a;
       if (p.line) { c.strokeStyle = p.col; c.lineWidth = p.s * a; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); c.stroke(); }
       else { c.fillStyle = p.col; c.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }

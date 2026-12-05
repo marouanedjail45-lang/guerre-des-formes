@@ -82,6 +82,13 @@ export class Audio {
   roar() { if (this.ok('roar', 0.5)) { this.tone(70, 1.6, 'sawtooth', 0.22, 0.5); this.tone(73, 1.6, 'sawtooth', 0.18, 0.45); this.noise(1.4, 0.3, 200, 0.5, 'lowpass'); } }
   shield() { if (this.ok('shield', 0.07)) this.tone(1800, 0.06, 'square', 0.04, 0.6); }
   shoot() { if (this.ok('shoot', 0.12)) this.tone(240, 0.15, 'sawtooth', 0.05, 0.5); }
+  ult() {
+    if (!this.ok('ult', 0.5)) return;
+    this.tone(55, 1.2, 'sawtooth', 0.25, 4); this.noise(1.0, 0.35, 1200, 0.4, 'bandpass');
+    [0, 7, 12, 19, 24, 31].forEach((s, i) => this.tone(mtof(60 + s), 0.9, 'triangle', 0.1, 1, this.send, 0.08 + i * 0.05));
+  }
+  say() { if (this.ok('say', 0.3)) { this.tone(110, 0.6, 'sawtooth', 0.08, 0.7, this.send); this.tone(116, 0.6, 'sawtooth', 0.06, 0.7, this.send); } }
+  event() { if (this.ok('event', 0.5)) [0, 5, 10, 15].forEach((s, i) => this.tone(mtof(67 + s), 0.4, 'sine', 0.1, 1, this.send, i * 0.07)); }
   win() { [0, 4, 7, 11, 12, 16, 19, 24].forEach((s, i) => this.tone(mtof(64 + s), 0.6, 'triangle', 0.12, 1, this.send, i * 0.09)); }
   lose() { [12, 7, 3, 0, -5].forEach((s, i) => this.tone(mtof(60 + s), 0.5, 'triangle', 0.12, 1, this.send, i * 0.14)); }
 

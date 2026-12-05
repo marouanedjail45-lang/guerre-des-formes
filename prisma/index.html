@@ -183,6 +183,44 @@ button:disabled{cursor:default;opacity:.45}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .discover{position:absolute;left:50%;top:calc(120px + env(safe-area-inset-top));transform:translateX(-50%);padding:8px 14px;border-radius:14px;background:rgba(10,6,30,.85);border:1px solid var(--gold);font-weight:800;font-size:13px;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
 .discover.on{opacity:1}
+/* ---------- histoire ---------- */
+#story{position:absolute;inset:0;z-index:40;display:none;flex-direction:column;justify-content:flex-end;padding:calc(20px + env(safe-area-inset-top)) 26px calc(28px + env(safe-area-inset-bottom));background:radial-gradient(90% 60% at 50% 30%,#1c0e44,#05030f 75%);cursor:pointer}
+#story.on{display:flex;animation:fade .6s}
+#story .art{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);width:min(70vw,260px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--sc,#9f8bff) 0,transparent 60%);opacity:.6;filter:blur(10px);animation:breathe 4s ease-in-out infinite;transition:background .8s}
+@keyframes breathe{50%{transform:translate(-50%,-50%) scale(1.15);opacity:.85}}
+#story .gemart{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);width:90px;height:96px;clip-path:polygon(28% 0,72% 0,100% 32%,50% 100%,0 32%);background:linear-gradient(180deg,#fff 0 32%,transparent 32%),linear-gradient(100deg,#f3f0ff 0 50%,#7d93ff 50%);filter:drop-shadow(0 0 20px #9fb4ff);transition:opacity .8s,filter .8s}
+#story h2{font-family:Unbounded,sans-serif;font-weight:900;font-size:clamp(26px,8vw,36px);line-height:1.1;margin:0 0 12px;text-wrap:balance}
+#story p{margin:0;font-size:18px;color:#e2d9ff;line-height:1.5;max-width:36ch}
+#story .txt{animation:storyin .9s ease both}
+@keyframes storyin{from{opacity:0;transform:translateY(16px);filter:blur(6px)}}
+#story .nav{display:flex;justify-content:space-between;align-items:center;margin-top:26px}
+#story .dots2{display:flex;gap:6px}#story .dots2 i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25)}#story .dots2 i.on{background:#fff;width:22px;border-radius:4px}
+/* ---------- dialogues, événements, éveil ---------- */
+#say{position:absolute;left:14px;right:84px;bottom:calc(150px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:16px;background:rgba(20,4,16,.85);border:1px solid rgba(255,80,120,.5);box-shadow:0 0 30px rgba(255,40,90,.3);opacity:0;transform:translateY(-10px);transition:.35s;pointer-events:none}
+#say.on{opacity:1;transform:none}
+#say b{display:block;font-family:Unbounded,sans-serif;font-size:11px;color:#ff9ab4;margin-bottom:2px}
+#say span{font-size:15px;font-style:italic;color:#ffe6ee}
+#evt{position:absolute;left:20px;right:20px;top:24%;text-align:center;pointer-events:none;opacity:0}
+#evt.go{animation:banner 3.4s ease forwards}
+#evt .a{display:inline-block;font-family:Unbounded,sans-serif;font-weight:900;font-size:22px;padding:8px 16px;border-radius:12px;background:linear-gradient(90deg,#ffd23f,#ff8ad0);color:#2a0a1e;box-shadow:0 0 30px rgba(255,180,120,.6)}
+#evt .b{margin-top:8px;font-weight:800;color:#fff;text-shadow:0 2px 8px #000}
+#banner .c{margin-top:8px;font-style:italic;font-size:15px;color:#cfc3f5;text-shadow:0 2px 8px #000;padding:0 24px}
+#ultBtn{position:absolute;right:10px;bottom:calc(170px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;pointer-events:auto;display:grid;place-items:center;background:conic-gradient(var(--uc,#fff) calc(var(--p,0)*1turn),rgba(255,255,255,.08) 0);box-shadow:0 0 0 2px rgba(0,0,0,.4);transition:transform .1s}
+#ultBtn::before{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#2b1a5a,#0b0620)}
+#ultBtn span{position:relative;font-family:Unbounded,sans-serif;font-weight:900;font-size:10px;text-align:center;line-height:1.1;color:#cfc3f5}
+#ultBtn.ready{animation:ultpulse .9s ease-in-out infinite}
+#ultBtn.ready span{color:#fff}
+#ultBtn:active{transform:scale(.92)}
+@keyframes ultpulse{50%{box-shadow:0 0 0 2px rgba(0,0,0,.4),0 0 34px var(--uc,#fff)}}
+.logo h1{animation:drop 1.1s cubic-bezier(.2,1.4,.4,1) both,shine 7s linear 1.1s infinite!important}
+@keyframes drop{from{opacity:0;transform:translateY(-30px) scale(1.25);letter-spacing:.3em}}
+.logo p{animation:storyin 1s .6s ease both}
+.ach{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--pan);border:1px solid var(--line);margin-bottom:8px}
+.ach.lock{opacity:.5}
+.ach .m{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:rgba(255,210,63,.15);color:var(--gold);font-weight:900}
+.ach h4{margin:0;font-size:14px;font-family:Unbounded,sans-serif}
+.ach p{margin:0;font-size:13px;color:var(--mut)}
+.danger{color:#ff9ab4}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition:none!important}}
 </style>
 </head>
@@ -226,7 +264,10 @@ button:disabled{cursor:default;opacity:.45}
   <div class="xp"><span class="lv" id="lvT">1</span><div class="xpbar"><i id="xpI"></i></div></div>
   <div id="combo"><span class="n" id="comboN">×2</span><span class="l">COMBO</span><i class="t" id="comboBar"></i></div>
   <div id="boss"><b id="bossN"></b><div class="bb"><i id="bossI"></i></div></div>
-  <div id="banner"><div class="a" id="banA"></div><div class="b" id="banB"></div></div>
+  <div id="banner"><div class="a" id="banA"></div><div class="b" id="banB"></div><div class="c" id="banC"></div></div>
+  <div id="say"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff9ab4" stroke-width="2" style="flex:none"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="#ff3d6e"/></svg><div><b id="sayN"></b><span id="sayT"></span></div></div>
+  <div id="evt"><div class="a" id="evtA"></div><div class="b" id="evtB"></div></div>
+  <button id="ultBtn" aria-label="Éveil (Espace)"><span>ÉVEIL</span></button>
   <div class="hint" id="hint">Glisse pour déplacer le Phare · rattrape les orbes !</div>
   <div class="discover" id="disc"></div>
  </div>
@@ -298,6 +339,13 @@ button:disabled{cursor:default;opacity:.45}
   <header><h2>Réglages</h2><button class="icon-btn x" aria-label="Fermer"><svg viewBox="0 0 24 24" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
   <div class="list" id="setList"></div>
   <p class="mut" style="font-size:14px">Commandes : glisse le doigt n’importe où (ou souris / flèches). Les orbes partent seuls ; rattrape-les en redescendant pour faire grimper le combo. Échap = pause.</p>
+ </section>
+
+ <!-- histoire -->
+ <section id="story" aria-label="Histoire">
+  <div class="art"></div><div class="gemart"></div>
+  <div class="txt" id="storyTxt"><h2 id="storyT"></h2><p id="storyS"></p></div>
+  <div class="nav"><div class="dots2" id="storyDots"></div><div style="display:flex;gap:8px"><button class="btn ghost" id="storySkip" style="min-height:44px">Passer</button><button class="btn" id="storyNext" style="min-height:44px">Suite</button></div></div>
  </section>
 
  <div class="toast" id="toast"></div>

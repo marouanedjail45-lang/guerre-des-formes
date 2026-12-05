@@ -1,7 +1,7 @@
 // PRISMA — interface, sauvegarde, défis partagés, carte de score
 import { Game, drawGem } from './game.js';
 import { Audio } from './audio.js';
-import { ELEM, REACT, FOES, CHARS, META, RAR, CARDS, hashStr } from './data.js';
+import { ELEM, REACT, FOES, CHARS, META, RAR, CARDS, hashStr, STORY, ULTS, ACH } from './data.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -9,7 +9,7 @@ const fmt = n => Math.round(n).toLocaleString('fr-FR');
 
 // ---------- sauvegarde ----------
 const KEY = 'prisma-save-v1';
-const DEF = { eclats: 0, meta: {}, chars: { veille: 1 }, sel: 'veille', best: 0, bestWave: 0, daily: {}, codex: { r: {}, f: {} }, set: { sfx: true, music: true, shake: true, haptics: true }, runs: 0, tutoDone: false };
+const DEF = { eclats: 0, meta: {}, chars: { veille: 1 }, sel: 'veille', best: 0, bestWave: 0, daily: {}, codex: { r: {}, f: {} }, set: { sfx: true, music: true, shake: true, haptics: true }, runs: 0, tutoDone: false, kills: 0, ults: 0, ach: {}, introSeen: false, wins: 0 };
 let S;
 try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = structuredClone(DEF); }
 S.set = Object.assign({}, DEF.set, S.set); S.codex = Object.assign({ r: {}, f: {} }, S.codex);
@@ -22,7 +22,9 @@ let run = null; // infos de la partie en cours
 const game = new Game($('#cv'), audio, {
   resize: (w, h) => { stage.style.width = w + 'px'; stage.style.height = h + 'px'; },
   hud: g => hud(g),
-  banner: (a, b, boss) => banner(a, b, boss),
+  banner: (a, b, boss, c) => banner(a, b, boss, c),
+  say: (n, t) => say(n, t),
+  event: ev => showEvent(ev),
   boss: name => { $('#boss').classList.toggle('on', !!name); if (name) $('#bossN').textContent = name; },
   levelUp: (cards, chest) => showLevel(cards, chest),
   discover: key => discover(key),
@@ -73,6 +75,31 @@ function challengeUrl(res) {
   return `${base}#defi-${(res.seed >>> 0).toString(36)}-${res.char}-${res.score}`;
 }
 
+// ---------- histoire ----------
+let storyQ = null;
+function playStory(slides, done, col) {
+  storyQ = { slides, i: 0, done };
+  $('#story').style.setProperty('--sc', col || '#9f8bff');
+  $('#story').classList.add('on'); renderStory();
+}
+function renderStory() {
+  const q = storyQ, sl = q.slides[q.i];
+  $('#storyT').textContent = sl.t; $('#storyS').textContent = sl.s;
+  const t = $('#storyTxt'); t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';
+  $('#storyDots').innerHTML = q.slides.map((_, k) => `<i class="${k === q.i ? 'on' : ''}"></i>`).join('');
+  $('#story .gemart').style.opacity = q.i === 1 && q.slides === STORY.intro ? 0.15 : 1;
+  $('#storyNext').textContent = q.i === q.slides.length - 1 ? 'Commencer' : 'Suite';
+  if (q.slides === STORY.ending) $('#storyNext').textContent = q.i === q.slides.length - 1 ? 'Continuer' : 'Suite';
+  audio.init(); audio.tone && audio.ctx && audio.tone(220 * (1 + q.i * 0.25), 0.8, 'triangle', 0.06, 1, audio.send);
+}
+function storyStep(skip) {
+  if (!storyQ) return;
+  if (!skip && storyQ.i < storyQ.slides.length - 1) { storyQ.i++; renderStory(); return; }
+  const d = storyQ.done; storyQ = null; $('#story').classList.remove('on'); d && d();
+}
+$('#story').addEventListener('click', e => { if (!e.target.closest('#storySkip')) storyStep(false); });
+$('#storySkip').addEventListener('click', () => storyStep(true));
+
 // ---------- lancement ----------
 function startRun(opts) {
   audio.init(); audio.startMusic();
@@ -81,15 +108,18 @@ function startRun(opts) {
   run = opts;
   game.settings.shake = S.set.shake; game.settings.haptics = S.set.haptics;
   game.start({ char: opts.char, seed: opts.seed, meta: S.meta, daily: !!opts.daily });
-  if (!S.tutoDone) { $('#hint').classList.add('on'); setTimeout(() => $('#hint').classList.remove('on'), 6500); }
+  if (!S.tutoDone) hint('Glisse pour déplacer le Phare · rattrape les orbes qui redescendent', 7000);
+  const U = ULTS[(CHARS.find(c => c.id === opts.char) || CHARS[0]).ult]; $('#ultBtn').style.setProperty('--uc', U.col); $('#ultBtn').title = U.name + ' — ' + U.desc;
   lastHud = {};
 }
-$('#bPlay').addEventListener('click', () => startRun({ char: S.sel, seed: (Math.random() * 2 ** 31) | 0 }));
+$('#bPlay').addEventListener('click', () => { const go = () => startRun({ char: S.sel, seed: (Math.random() * 2 ** 31) | 0 }); if (!S.introSeen) { S.introSeen = true; save(); audio.init(); playStory(STORY.intro, go); } else go(); });
 $('#bDaily').addEventListener('click', () => startRun({ char: dailyChar().id, seed: dailySeed(), daily: true }));
 $('#bChal').addEventListener('click', () => { if (chal) startRun({ char: chal.char, seed: chal.seed, chal: chal.score }); });
 
 // ---------- HUD ----------
 let lastHud = {};
+let hintT;
+function hint(t, ms) { const h = $('#hint'); h.textContent = t; h.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => h.classList.remove('on'), ms); }
 function setTxt(id, v) { if (lastHud[id] !== v) { lastHud[id] = v; $(id).textContent = v; } }
 function setW(id, f) { const v = Math.round(clamp01(f) * 1000) / 10; if (lastHud[id] !== v) { lastHud[id] = v; $(id).style.width = v + '%'; } }
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -105,13 +135,18 @@ function hud(g) {
     setTxt('#comboN', '×' + g.combo); $('#comboBar').style.transform = `scaleX(${clamp01(g.comboTimer / (3 + g.st.comboT))})`;
   } else { cb.classList.remove('on'); lastHud.combo = 0; }
   if (g.boss) setW('#bossI', g.boss.hp / g.boss.maxhp);
-  if (!S.tutoDone && g.combo >= 2) { S.tutoDone = true; save(); $('#hint').classList.remove('on'); }
+  const up = Math.round(g.ult * 100) / 100;
+  if (lastHud.ult !== up) { lastHud.ult = up; const u = $('#ultBtn'); u.style.setProperty('--p', up); u.classList.toggle('ready', up >= 1); if (up >= 1 && !S.ultHint) { S.ultHint = 1; save(); hint('Éveil prêt ! Touche le bouton (ou Espace)', 4000); } }
+  if (!S.tutoDone && g.combo >= 2) { S.tutoDone = true; save(); hint('Bravo ! Chaque capture fait monter le combo et les dégâts', 3500); }
 }
 let banT;
-function banner(a, b, boss) {
-  const el = $('#banner'); $('#banA').textContent = a; $('#banB').textContent = b;
+function banner(a, b, boss, c) {
+  const el = $('#banner'); $('#banA').textContent = a; $('#banB').textContent = b; $('#banC').textContent = c || '';
   el.classList.toggle('boss', !!boss); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
 }
+let sayT;
+function say(n, t) { $('#sayN').textContent = n; $('#sayT').textContent = t; $('#say').classList.add('on'); audio.say(); clearTimeout(sayT); sayT = setTimeout(() => $('#say').classList.remove('on'), 3600); }
+function showEvent(ev) { $('#evtA').textContent = ev.name; $('#evtB').textContent = ev.desc; const el = $('#evt'); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); audio.event(); }
 let discT;
 function discover(key) {
   const r = REACT[key];
@@ -153,13 +188,15 @@ function cardIcon(c) {
 let curCards = [];
 function showLevel(cards, chest) {
   curCards = cards;
-  $('#lvlH').textContent = chest ? 'COFFRE D’ÉLITE' : 'NIVEAU ' + game.lvl;
-  $('#lvlS').textContent = chest ? 'Un trésor arraché au Néant' : 'Choisis une amélioration';
+  const pact = chest === 'pact';
+  $('#lvlH').textContent = pact ? 'LE MARCHAND D’OMBRES' : chest ? 'COFFRE D’ÉLITE' : 'NIVEAU ' + game.lvl;
+  $('#lvlS').textContent = pact ? '« Tout pouvoir a un prix, petite lumière… »' : chest ? 'Un trésor arraché au Néant' : 'Choisis une amélioration';
+  $('#lvlH').style.filter = pact ? 'hue-rotate(250deg)' : '';
   $('#cards').innerHTML = cards.map((c, i) => {
     const lv = game.taken[c.id] || 0, R = RAR[c.rar];
-    return `<button class="card ${c.rar}" data-i="${i}" style="--rc:${R.col}"><span class="ic">${cardIcon(c)}</span><span style="flex:1"><span class="rar">${esc(R.name)}</span><h3>${esc(c.name)}</h3><p>${esc(c.desc(game))}</p></span><span class="k">${c.max < 20 ? (lv ? 'Niv ' + (lv + 1) : 'Nouveau') : ''}</span></button>`;
+    return `<button class="card ${c.rar}" data-i="${i}" style="--rc:${R.col}"><span class="ic">${cardIcon(c)}</span><span style="flex:1"><span class="rar">${esc(R.name)}</span><h3>${esc(c.name)}</h3><p>${esc(c.desc(game))}</p></span><span class="k">${c.max < 9 ? (lv ? 'Niv ' + (lv + 1) : 'Nouveau') : ''}</span></button>`;
   }).join('');
-  $('#bReroll').style.display = game.rerolls > 0 ? '' : 'none';
+  $('#bReroll').style.display = game.rerolls > 0 && !pact ? '' : 'none';
   $('#bReroll').textContent = `Relancer (${game.rerolls})`;
   $('#lvl').classList.add('on');
   $('#cards').querySelectorAll('.card').forEach(b => b.addEventListener('click', () => pickCard(+b.dataset.i)));
@@ -176,10 +213,11 @@ $('#bReroll').addEventListener('click', () => { const r = game.reroll(); if (r) 
 function pause() {
   if (game.mode !== 'play' || game.demo) return;
   game.mode = 'paused'; audio.stopMusic();
-  $('#pauseBuild').innerHTML = buildHtml(game.orbs.map(o => o.type), game.taken);
+  $('#pauseBuild').innerHTML = buildHtml(game.orbs.map(o => o.type), game.taken) + `<div class="mut" style="font-size:13px;margin-top:8px">Niveau ${game.lvl} · ${fmt(game.kills)} ombres · combo max ×${game.maxCombo} · ${game.reacts} réactions</div>`;
   show('#pause');
 }
 function resume() { if (game.mode !== 'paused') return; closeSheets(); game.mode = 'play'; audio.startMusic(); }
+$('#ultBtn').addEventListener('pointerdown', e => { e.stopPropagation(); game.ultimate(); });
 $('#pauseBtn').addEventListener('click', () => { audio.click(); pause(); });
 $('#bResume').addEventListener('click', () => { audio.click(); resume(); });
 $('#bPauseSet').addEventListener('click', () => { renderSettings(); show('#settings'); });
@@ -188,6 +226,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape' || e.key === 'p') { if (game.mode === 'play') pause(); else if (game.mode === 'paused' && $('#pause').classList.contains('on')) resume(); }
   if ($('#lvl').classList.contains('on') && ['1', '2', '3'].includes(e.key)) pickCard(+e.key - 1);
+  if (e.key === ' ' && game.mode === 'play' && !game.demo) { e.preventDefault(); game.ultimate(); }
 });
 function buildHtml(orbs, taken) {
   const cnt = {}; orbs.forEach(o => cnt[o] = (cnt[o] || 0) + 1);
@@ -198,6 +237,7 @@ function buildHtml(orbs, taken) {
 // ---------- fin de partie ----------
 let lastRes = null;
 function endRun(res) {
+  if (res.won && res.wave === 10 && !res.storyShown) { res.storyShown = true; $('#hud').classList.remove('on'); playStory(STORY.ending, () => endRun(res), '#ffb27a'); return; }
   lastRes = res; audio.stopMusic();
   $('#hud').classList.remove('on'); $('#lvl').classList.remove('on');
   const luck = S.meta.luck || 0;
@@ -210,6 +250,12 @@ function endRun(res) {
   S.bestWave = Math.max(S.bestWave, res.wave);
   if (res.daily) { const k = todayKey(); S.daily[k] = Math.max(S.daily[k] || 0, res.score); }
   for (const t of game.seenTypes || []) S.codex.f[t] = 1;
+  S.kills = (S.kills || 0) + (res.kills - (run && run.kPaid || 0)); S.ults = (S.ults || 0) + (res.ults - (run && run.uPaid || 0)); if (run) { run.kPaid = res.kills; run.uPaid = res.ults; }
+  if (res.won && !S.chars.solene) { S.chars.solene = 1; setTimeout(() => toast('Solène, l’Aube incarnée, rejoint tes Phares !'), 1500); }
+  if (res.won) S.wins = (S.wins || 0) + 1;
+  res.chalWon = !!(run && run.chal && res.score > run.chal);
+  const got = ACH.filter(a => !S.ach[a.id] && a.test(res, S));
+  got.forEach((a, i) => { S.ach[a.id] = 1; S.eclats += a.reward; setTimeout(() => toast(`Succès : ${a.name} (+${a.reward})`), 700 + i * 2400); });
   save();
   $('#endH').textContent = res.won ? 'L’AUBE EST REVENUE' : 'LA LUMIÈRE S’ÉTEINT';
   $('#endH').style.color = res.won ? '#ffd23f' : '';
@@ -304,10 +350,11 @@ $('#bShareClose').addEventListener('click', () => show('#end'));
 function renderChars() {
   $('#charList').innerHTML = CHARS.map(c => {
     const own = !!S.chars[c.id], sel = S.sel === c.id;
+    if (c.secret && !own) return `<div class="row" style="opacity:.6"><span class="wrap-crys"><span class="crys" style="--a:#333;--b:#222"></span></span><div class="grow"><h3>???</h3><p>Un Phare légendaire attend celui qui ramènera l’aube.</p></div></div>`;
     const orbs = c.orbs.map(o => `<i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${ELEM[o].col};box-shadow:0 0 6px ${ELEM[o].glow};margin-right:3px"></i>`).join('');
     const act = own ? (sel ? '<span class="tag" style="color:var(--gold)">Choisi</span>' : `<button class="btn" data-sel="${c.id}" style="min-height:44px">Choisir</button>`)
       : `<button class="btn" data-buy="${c.id}" style="min-height:44px" ${S.eclats < c.cost ? 'disabled' : ''}><i class="gem"></i>${fmt(c.cost)}</button>`;
-    return `<div class="row ${sel ? 'sel' : ''}"><span class="wrap-crys"><span class="crys" style="--a:${c.col};--b:${c.col2}"></span></span><div class="grow"><h3>${esc(c.name)} <span class="mut" style="font-family:Outfit;font-weight:600;font-size:13px">${esc(c.title)}</span></h3><p>${esc(c.desc)}</p><div style="margin-top:6px">${orbs}</div></div>${act}</div>`;
+    return `<div class="row ${sel ? 'sel' : ''}"><span class="wrap-crys"><span class="crys" style="--a:${c.col};--b:${c.col2}"></span></span><div class="grow"><h3>${esc(c.name)} <span class="mut" style="font-family:Outfit;font-weight:600;font-size:13px">${esc(c.title)}</span></h3><p>${esc(c.desc)}</p><p style="margin-top:4px;color:${ULTS[c.ult].col}"><b>Éveil — ${esc(ULTS[c.ult].name)}</b> : ${esc(ULTS[c.ult].desc)}</p><div style="margin-top:6px">${orbs}</div></div>${act}</div>`;
   }).join('');
   document.querySelectorAll('.ecl').forEach(e => e.textContent = fmt(S.eclats));
 }
@@ -344,14 +391,20 @@ function renderCodex() {
     const got = S.codex.f[k];
     return `<div class="cx ${got ? '' : 'lock'}"><div class="dots"><i style="color:${f.col};background:${got ? f.col : '#333'}"></i></div><h4>${got ? esc(f.name) : '???'}</h4><p>${got ? esc(f.desc) : 'Pas encore rencontré.'}</p></div>`;
   }).join('');
-  $('#codexBody').innerHTML = `<div class="sect">Réactions élémentaires · ${Object.keys(S.codex.r).length}/6</div><div class="codex-grid">${rx}</div><div class="sect">Créatures du Néant</div><div class="codex-grid">${fx}</div><div style="height:16px"></div>`;
+  $('#codexBody').innerHTML = `<div class="sect">Réactions élémentaires · ${Object.keys(S.codex.r).length}/6</div><div class="codex-grid">${rx}</div><div class="sect">Créatures du Néant</div><div class="codex-grid">${fx}</div>
+  <div class="sect">Succès · ${Object.keys(S.ach).length}/${ACH.length}</div>${ACH.map(a => `<div class="ach ${S.ach[a.id] ? '' : 'lock'}"><span class="m">${S.ach[a.id] ? '★' : '☆'}</span><div style="flex:1"><h4>${esc(a.name)}</h4><p>${esc(a.desc)}</p></div><span class="tag"><i class="gem"></i> ${a.reward}</span></div>`).join('')}
+  <div class="sect">Chroniques</div><button class="btn" id="bStory" style="width:100%">Revoir l’histoire</button>${S.wins ? '<button class="btn" id="bStory2" style="width:100%;margin-top:8px">Revoir la fin</button>' : ''}
+  <p class="mut" style="font-size:13px">Ombres vaincues : ${fmt(S.kills || 0)} · Nuits jouées : ${fmt(S.runs)} · Aubes ramenées : ${fmt(S.wins || 0)}</p><div style="height:16px"></div>`;
+  $('#bStory').addEventListener('click', () => playStory(STORY.intro, () => {}));
+  if ($('#bStory2')) $('#bStory2').addEventListener('click', () => playStory(STORY.ending, () => {}, '#ffb27a'));
 }
 $('#bCodex').addEventListener('click', () => { audio.init(); audio.click(); renderCodex(); show('#codex'); });
 
 // ---------- Réglages ----------
 const SETS = [['sfx', 'Effets sonores'], ['music', 'Musique'], ['shake', 'Tremblements d’écran'], ['haptics', 'Vibrations']];
 function renderSettings() {
-  $('#setList').innerHTML = SETS.map(([k, n]) => `<button class="toggle" data-k="${k}" aria-pressed="${!!S.set[k]}">${esc(n)}<span class="sw"></span></button>`).join('');
+  $('#setList').innerHTML = SETS.map(([k, n]) => `<button class="toggle" data-k="${k}" aria-pressed="${!!S.set[k]}">${esc(n)}<span class="sw"></span></button>`).join('') + `<button class="btn ghost danger" id="bReset">Effacer toute la progression</button>`;
+  $('#bReset').addEventListener('click', e => { e.stopPropagation(); const b = $('#bReset'); if (!b.dataset.c) { b.dataset.c = 1; b.textContent = 'Touche encore pour confirmer'; return; } S = structuredClone(DEF); save(); refreshTitle(); renderSettings(); toast('Progression effacée'); });
 }
 $('#setList').addEventListener('click', e => {
   const b = e.target.closest('.toggle'); if (!b) return;

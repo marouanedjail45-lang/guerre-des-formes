@@ -50,6 +50,9 @@ export const FOES = {
   gardien:  { name: 'Gardien',   r: 19, hp: 38,  spd: 19, dmg: 12, xp: 3, score: 30, col: '#ffb84d', desc: 'Bouclier frontal : frappe-le par le haut, en ricochet.' },
   matrice:  { name: 'Matrice',   r: 23, hp: 46,  spd: 17, dmg: 12, xp: 3, score: 35, col: '#ff4d7a', desc: 'Libère trois larves à sa mort.' },
   cracheur: { name: 'Cracheur',  r: 17, hp: 30,  spd: 30, dmg: 10, xp: 3, score: 35, col: '#3dffc8', desc: 'S’arrête et crache de l’encre.' },
+  phalene:  { name: 'Phalène',   r: 13, hp: 14,  spd: 30, dmg: 8,  xp: 2, score: 25, col: '#9fdcff', desc: 'Se téléporte quand on la frappe.' },
+  pilier:   { name: 'Pilier d’obsidienne', r: 26, hp: 240, spd: 8, dmg: 30, xp: 9, score: 90, col: '#3dd6ff', desc: 'Un monolithe : parfait pour les ricochets.' },
+  comete:   { name: 'Étoile filante', r: 16, hp: 70, spd: 0, dmg: 0, xp: 12, score: 500, col: '#ffd23f', desc: 'Une lumière perdue. Abats-la avant qu’elle ne file.' },
   oeil:     { name: 'L’Œil Abyssal',        r: 64, hp: 1500, spd: 22, dmg: 50, xp: 40, score: 2000, col: '#ff3d6e', boss: true, desc: 'Gardien de la cinquième nuit.' },
   couronne: { name: 'La Couronne du Néant', r: 66, hp: 3600, spd: 18, dmg: 80, xp: 80, score: 6000, col: '#b03dff', boss: true, desc: 'Reine de l’obscurité. Ses éclats la protègent.' },
 };
@@ -58,13 +61,13 @@ export const FOES = {
 export const WAVES = [
   { name: 'Le Crépuscule',  dur: 32, rate: [1.25, 0.85], mix: { larve: 1 } },
   { name: 'La Brume',       dur: 38, rate: [1.0, 0.7],  mix: { larve: 3, fileuse: 1.2 } },
-  { name: 'Les Géants',     dur: 40, rate: [0.95, 0.62], mix: { larve: 3, fileuse: 1, colosse: 0.45 } },
+  { name: 'Les Géants',     dur: 40, rate: [0.95, 0.62], mix: { larve: 3, fileuse: 1, colosse: 0.45, pilier: 0.25 } },
   { name: 'Le Mur',         dur: 42, rate: [0.85, 0.58], mix: { larve: 3, fileuse: 1.3, colosse: 0.5, gardien: 1.3 } },
   { name: 'L’Œil s’ouvre',  boss: 'oeil', rate: [2.2, 1.6], mix: { larve: 2, fileuse: 1 } },
-  { name: 'Les Matrices',   dur: 42, rate: [0.75, 0.5], mix: { larve: 2, fileuse: 1.5, gardien: 1, matrice: 1, colosse: 0.4 } },
-  { name: 'Pluie d’encre',  dur: 44, rate: [0.7, 0.46], mix: { larve: 2, fileuse: 1.4, gardien: 1, matrice: 0.7, cracheur: 1, colosse: 0.4 } },
-  { name: 'La Horde',       dur: 46, rate: [0.55, 0.36], mix: { larve: 4, fileuse: 2.5, gardien: 1, matrice: 0.8, cracheur: 0.8, colosse: 0.6 } },
-  { name: 'Minuit',         dur: 48, rate: [0.55, 0.34], mix: { larve: 2, fileuse: 1.5, gardien: 1.5, matrice: 1.2, cracheur: 1.2, colosse: 1 } },
+  { name: 'Les Matrices',   dur: 42, rate: [0.75, 0.5], mix: { larve: 2, fileuse: 1.5, gardien: 1, matrice: 1, colosse: 0.4, phalene: 1 } },
+  { name: 'Pluie d’encre',  dur: 44, rate: [0.7, 0.46], mix: { larve: 2, fileuse: 1.4, gardien: 1, matrice: 0.7, cracheur: 1, colosse: 0.4, phalene: 1, pilier: 0.3 } },
+  { name: 'La Horde',       dur: 46, rate: [0.55, 0.36], mix: { larve: 4, fileuse: 2.5, gardien: 1, matrice: 0.8, cracheur: 0.8, colosse: 0.6, phalene: 1.2 } },
+  { name: 'Minuit',         dur: 48, rate: [0.55, 0.34], mix: { larve: 2, fileuse: 1.5, gardien: 1.5, matrice: 1.2, cracheur: 1.2, colosse: 1, phalene: 1.2, pilier: 0.4 } },
   { name: 'La Couronne',    boss: 'couronne', rate: [1.8, 1.2], mix: { fileuse: 2, larve: 1, cracheur: 0.5 } },
 ];
 export function waveDef(n) { // n commence à 1
@@ -72,23 +75,33 @@ export function waveDef(n) { // n commence à 1
   const k = n - WAVES.length;
   const boss = k % 5 === 0 ? (k % 10 === 0 ? 'couronne' : 'oeil') : null;
   return { name: 'Nuit éternelle ' + k, dur: 45, boss, rate: boss ? [1.6, 1.1] : [0.5, 0.3],
-    mix: { larve: 2, fileuse: 2, gardien: 1.5, matrice: 1.2, cracheur: 1.2, colosse: 1.1 } };
+    mix: { larve: 2, fileuse: 2, gardien: 1.5, matrice: 1.2, cracheur: 1.2, colosse: 1.1, phalene: 1.3, pilier: 0.4 } };
 }
 export const hpScale = n => 1 + 0.4 * (n - 1) + 0.06 * (n - 1) * (n - 1);
 
 // ---------- Phares (personnages) ----------
 export const CHARS = [
-  { id: 'veille', name: 'Veille', title: 'La Gardienne', col: '#f3f0ff', col2: '#7d93ff', cost: 0,
+  { id: 'veille', name: 'Veille', title: 'La Gardienne', col: '#f3f0ff', col2: '#7d93ff', cost: 0, ult: 'aube',
     orbs: ['lumiere', 'lumiere', 'lumiere'], desc: 'Équilibrée. Trois orbes de Lumière.', mod: () => {} },
-  { id: 'brasier', name: 'Brasier', title: 'Le Forgeron d’étoiles', col: '#ffc08f', col2: '#ff4a1c', cost: 120,
+  { id: 'brasier', name: 'Brasier', title: 'Le Forgeron d’étoiles', col: '#ffc08f', col2: '#ff4a1c', cost: 120, ult: 'meteores',
     orbs: ['lumiere', 'lumiere', 'braise'], desc: 'Commence avec Braise. Brûlures +30 %.', mod: g => { g.st.burnMul *= 1.3; } },
-  { id: 'givrelle', name: 'Givrelle', title: 'L’Enfant du Givre', col: '#d6f9ff', col2: '#25b8ff', cost: 260,
+  { id: 'givrelle', name: 'Givrelle', title: 'L’Enfant du Givre', col: '#d6f9ff', col2: '#25b8ff', cost: 260, ult: 'hiver',
     orbs: ['lumiere', 'lumiere', 'givre'], desc: 'Commence avec Givre. Zone de capture +35 %.', mod: g => { g.st.catchR *= 1.35; } },
-  { id: 'volta', name: 'Volta', title: 'La Tempête', col: '#fff8c0', col2: '#ffc400', cost: 420,
+  { id: 'volta', name: 'Volta', title: 'La Tempête', col: '#fff8c0', col2: '#ffc400', cost: 420, ult: 'tempete',
     orbs: ['lumiere', 'foudre', 'foudre'], desc: 'Deux orbes de Foudre. Cadence +15 %, PV −20.', mod: g => { g.st.rate *= 0.85; g.st.maxhp -= 20; } },
-  { id: 'nyx', name: 'Nyx', title: 'L’Ombre Repentie', col: '#f0d6ff', col2: '#a24dff', cost: 680,
+  { id: 'nyx', name: 'Nyx', title: 'L’Ombre Repentie', col: '#f0d6ff', col2: '#a24dff', cost: 680, ult: 'nuit',
     orbs: ['spectre', 'venin', 'lumiere'], desc: 'Spectre + Venin. Critique +12 %, PV −30.', mod: g => { g.st.crit += 0.12; g.st.maxhp -= 30; } },
+  { id: 'solene', name: 'Solène', title: 'L’Aube incarnée', col: '#fff4d6', col2: '#ff8ad0', cost: 0, secret: true, ult: 'arc',
+    orbs: ['braise', 'givre', 'foudre', 'venin'], desc: 'Un orbe de chaque élément. Réactions +30 %, PV −20. Se débloque en ramenant l’aube.', mod: g => { g.st.reactMul += 0.3; g.st.maxhp -= 20; } },
 ];
+export const ULTS = {
+  aube:     { name: 'AUBE ÉCLATANTE',  desc: 'Un éclair de lumière frappe toutes les ombres et efface l’encre.', col: '#ffffff' },
+  meteores: { name: 'PLUIE DE MÉTÉORES', desc: 'Des météores enflammés s’abattent sur les ombres.', col: '#ff7a3d' },
+  hiver:    { name: 'HIVER ÉTERNEL',   desc: 'Gèle toutes les ombres et brise leur armure.', col: '#7fe8ff' },
+  tempete:  { name: 'TEMPÊTE',         desc: 'Vingt éclairs en chaîne foudroient le champ de bataille.', col: '#fff27a' },
+  nuit:     { name: 'NUIT SANS FIN',   desc: 'Chaque orbe se fend en échos spectraux ; le poison envahit tout.', col: '#d59bff' },
+  arc:      { name: 'ARC-EN-CIEL',     desc: 'Les quatre éléments frappent chaque ombre : réactions en cascade.', col: '#ff8ad0' },
+};
 
 // ---------- Sanctuaire (progression permanente) ----------
 export const META = [
@@ -150,3 +163,68 @@ CARDS.push(
   { id: 'chrono', icon: 'chrono', rar: 'e', max: 3, name: 'Combo éternel',   desc: () => 'Le combo dure 1,5 s de plus, +5 % de dégâts par palier de combo.', apply: g => { g.st.comboT += 1.5; g.st.comboDmg += 0.05; } },
 );
 export const cardById = id => CARDS.find(c => c.id === id);
+
+// ---------- Événements de nuit ----------
+export const EVENTS = [
+  { id: 'eclipse', name: 'ÉCLIPSE', desc: 'Les ombres accélèrent… mais l’expérience est doublée.', w: 1 },
+  { id: 'comete',  name: 'ÉTOILE FILANTE', desc: 'Abats-la avant qu’elle ne disparaisse : un trésor t’attend.', w: 1.2 },
+  { id: 'pluie',   name: 'PLUIE D’ÉCLATS', desc: 'Le ciel se brise en cristaux d’expérience.', w: 0.9 },
+  { id: 'nuee',    name: 'LA NUÉE', desc: 'Un essaim de Fileuses fond sur toi !', w: 0.9 },
+  { id: 'pacte',   name: 'LE MARCHAND D’OMBRES', desc: '« Un peu de puissance… contre un petit prix. »', w: 1.1 },
+  { id: 'benediction', name: 'BÉNÉDICTION DE L’AUBE', desc: 'Soins et bouclier de lumière.', w: 0.8 },
+];
+export const PACTS = [
+  { id: 'p_sang',   rar: 'e', icon: 'dmg',    name: 'Pacte de sang',     max: 9, desc: () => '+40 % de dégâts. −25 PV max.', apply: g => { g.st.dmg += 0.4; g.st.maxhp = Math.max(30, g.st.maxhp - 25); g.hp = Math.min(g.hp, g.st.maxhp); } },
+  { id: 'p_hate',   rar: 'e', icon: 'rate',   name: 'Pacte de hâte',     max: 9, desc: () => 'Cadence +30 %. Les ombres vont 12 % plus vite.', apply: g => { g.st.rate *= 0.7; g.foeSpd *= 1.12; } },
+  { id: 'p_avid',   rar: 'e', icon: 'xp',     name: 'Pacte d’avidité',   max: 9, desc: () => 'XP et score +50 %. Les ombres ont 25 % de PV en plus.', apply: g => { g.st.xpMul += 0.5; g.scoreMul *= 1.5; g.foeHp *= 1.25; } },
+  { id: 'p_verre',  rar: 'l', icon: 'crit',   name: 'Pacte de verre',    max: 9, desc: () => 'Critique +20 %, dégâts critiques +60 %. Chaque orbe raté coûte 2 PV.', apply: g => { g.st.crit += 0.2; g.st.critMul += 0.6; g.st.glass += 2; } },
+  { id: 'p_refus',  rar: 'c', icon: 'heal',   name: 'Refuser le marché', max: 99, desc: () => '« Sage décision… pour cette fois. » Soigne 15 PV.', apply: g => g.heal(15) },
+];
+
+// ---------- Histoire ----------
+export const STORY = {
+  intro: [
+    { t: 'Au commencement était la Lumière.', s: 'Mille Phares de cristal veillaient sur les rivages du monde et chantaient pour les étoiles.' },
+    { t: 'Puis vint le Néant.', s: 'Une marée d’encre vivante, affamée, qui éteignit les Phares un à un.' },
+    { t: 'Il n’en reste qu’un.', s: 'Le tien. Renvoie la lumière, rattrape-la, renvoie-la encore. Tiens jusqu’à l’aube.' },
+  ],
+  ending: [
+    { t: 'La Couronne s’est brisée.', s: 'Sur l’horizon, une fine ligne dorée déchire la nuit. Pour la première fois depuis mille ans, le soleil se lève.' },
+    { t: 'Les Phares se rallument.', s: 'Un à un, ils répondent à ton chant. Le Néant recule… mais il n’oublie jamais.' },
+    { t: 'La Nuit éternelle t’appelle.', s: 'Au-delà de l’aube, les ombres se rassemblent encore. Jusqu’où ta lumière ira-t-elle ?' },
+  ],
+  waves: {
+    1: 'Les premières Larves rampent vers ta lumière.',
+    2: 'Une brume rose monte des abysses.',
+    3: 'Le sol tremble sous les pas des Colosses.',
+    4: 'Les Gardiens lèvent leurs boucliers d’ambre.',
+    5: 'Quelque chose, là-haut, ouvre un œil.',
+    6: 'Les Matrices enfantent sans fin.',
+    7: 'Il pleut de l’encre. Elle brûle.',
+    8: 'La Horde entière s’est levée.',
+    9: 'Minuit. L’heure où les Phares tombaient.',
+    10: 'Sa Majesté le Néant daigne paraître.',
+  },
+  boss: {
+    oeil:     { intro: '« Je te vois, petite flamme. Je vais te cligner. »', rage: '« ASSEZ ! Brûle dans mon regard ! »', death: '« Il y a… d’autres yeux… »' },
+    couronne: { intro: '« Un Phare. Encore un. Je les ai tous éteints. »', rage: '« Tu oses blesser ta Reine ? »', death: '« Impossible… l’aube… »' },
+  },
+};
+
+// ---------- Succès ----------
+export const ACH = [
+  { id: 'k100',   name: 'Chasseur d’ombres',   desc: 'Vaincre 500 ombres au total.',       reward: 60,  test: (r, S) => S.kills >= 500 },
+  { id: 'k5000',  name: 'Fléau du Néant',      desc: 'Vaincre 5 000 ombres au total.',     reward: 250, test: (r, S) => S.kills >= 5000 },
+  { id: 'c25',    name: 'Jongleur',            desc: 'Atteindre un combo ×25.',            reward: 50,  test: r => r.maxCombo >= 25 },
+  { id: 'c100',   name: 'Virtuose',            desc: 'Atteindre un combo ×100.',           reward: 150, test: r => r.maxCombo >= 100 },
+  { id: 'r6',     name: 'Alchimiste',          desc: 'Découvrir les 6 réactions.',         reward: 200, test: (r, S) => Object.keys(S.codex.r).length >= 6 },
+  { id: 'r30',    name: 'Réaction en chaîne',  desc: 'Déclencher 30 réactions en une nuit.', reward: 80, test: r => r.reacts >= 30 },
+  { id: 'oeil',   name: 'Aveugler l’Œil',      desc: 'Vaincre l’Œil Abyssal.',             reward: 100, test: r => r.wave > 5 || r.won },
+  { id: 'aube',   name: 'Porteur d’aube',      desc: 'Vaincre la Couronne du Néant.',      reward: 300, test: r => r.won || r.wave > 10 },
+  { id: 'nuit5',  name: 'Nuit éternelle',      desc: 'Atteindre la Nuit éternelle 5.',     reward: 300, test: r => r.wave >= 15 },
+  { id: 'ult',    name: 'Éveillé',             desc: 'Déclencher 25 Éveils au total.',     reward: 100, test: (r, S) => S.ults >= 25 },
+  { id: 'pacte',  name: 'Signé dans l’ombre',  desc: 'Accepter un pacte du Marchand.',     reward: 50,  test: r => r.pacts > 0 },
+  { id: 'daily',  name: 'Rituel quotidien',    desc: 'Terminer un Défi du jour.',          reward: 60,  test: r => r.daily },
+  { id: 'chal',   name: 'Duelliste',           desc: 'Battre le score d’un ami.',          reward: 120, test: r => r.chalWon },
+  { id: 'all',    name: 'Gardien des Phares',  desc: 'Débloquer tous les Phares.',         reward: 200, test: (r, S) => CHARS.every(c => S.chars[c.id]) },
+];
