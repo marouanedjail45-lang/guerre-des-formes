@@ -370,7 +370,7 @@ export class Game {
   // ---------- ennemis ----------
   spawnFoe(type, x, y, elite) {
     const d = FOES[type], hs = hpScale(this.wave) * (this.daily ? 1.05 : 1);
-    const e = { type, x, y, r: d.r * (elite ? 1.25 : 1), hp: d.hp * hs * (elite ? 4.5 : 1), spd: d.spd * (1 + Math.min(this.wave, 20) * 0.012),
+    const e = { type, x, y, r: d.r * (elite ? 1.25 : 1), hp: d.hp * 1.4 * hs * (elite ? 4.5 : 1), spd: d.spd * 1.3 * (1 + Math.min(this.wave, 20) * 0.02),
       dmg: d.dmg * (elite ? 2 : 1), xp: d.xp * (elite ? 6 : 1), score: d.score * (elite ? 5 : 1), col: d.col, elite, boss: !!d.boss,
       seed: Math.random() * 100, flash: 0, hitT: 0, shieldFlash: 0, burn: 0, chill: 0, frozen: 0, shock: 0, poison: 0, pStacks: 0, armor: 0, dotAcc: 0, dotT: 0,
       blink: Math.random() * 4, shootT: 2 + Math.random() * 2, stopY: this.R.range(0.18, 0.42) * this.H, satCd: 0, beamCd: 0, t: 0 };
@@ -397,7 +397,7 @@ export class Game {
     const prog = W.boss ? 0.5 : clamp(this.waveT / W.dur, 0, 1);
     this.spawnT -= dt;
     if (this.spawnT <= 0 && !(W.boss && this.waveT < 3)) {
-      this.spawnT = lerp(W.rate[0], W.rate[1], prog) * this.R.range(0.75, 1.25);
+      this.spawnT = lerp(W.rate[0], W.rate[1], prog) * this.R.range(0.75, 1.25) * (W.boss ? 1 : 0.8);
       this.spawnGroup(W);
     }
     if (W.boss && this.waveT > 2.5 && !this.boss && !this.bossSpawned) {
@@ -550,7 +550,7 @@ export class Game {
   hurt(d) {
     if (this.mode !== 'play') return;
     if (this.demo) return;
-    this.hp -= d; this.p.hurt = 0.4; this.hurtFlash = 0.5; this.shakeIt(8); this.combo = 0; this.comboTimer = 0;
+    this.hp -= d; this.hurts = (this.hurts || 0) + 1; this.p.hurt = 0.4; this.hurtFlash = 0.5; this.shakeIt(8); this.combo = 0; this.comboTimer = 0;
     this.au.hurt(); this.vib(40);
     this.addText(this.p.x, this.p.y - 40, '−' + Math.round(d), '#ff4d6a', 18, true);
     if (this.hp <= 0) {

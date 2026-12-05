@@ -74,7 +74,7 @@ export function waveDef(n) { // n commence à 1
   return { name: 'Nuit éternelle ' + k, dur: 45, boss, rate: boss ? [1.6, 1.1] : [0.5, 0.3],
     mix: { larve: 2, fileuse: 2, gardien: 1.5, matrice: 1.2, cracheur: 1.2, colosse: 1.1 } };
 }
-export const hpScale = n => 1 + 0.32 * (n - 1) + 0.045 * (n - 1) * (n - 1);
+export const hpScale = n => 1 + 0.4 * (n - 1) + 0.06 * (n - 1) * (n - 1);
 
 // ---------- Phares (personnages) ----------
 export const CHARS = [
