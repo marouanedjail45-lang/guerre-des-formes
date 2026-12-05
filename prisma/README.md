@@ -12,6 +12,17 @@ Le Néant a avalé le monde. Tu incarnes le dernier Phare, un cristal qui renvoi
 - **Montées de niveau** : les ombres lâchent des éclats. À chaque niveau, tu choisis une carte parmi 3, de rareté commune à légendaire (nouveaux orbes, satellites, rayon du Phare, étincelles autoguidées, Prisme absolu…).
 - **10 vagues, 2 boss** : l'Œil Abyssal (vague 5) et la Couronne du Néant (vague 10), puis la Nuit éternelle en mode infini.
 
+## Histoire et contenu
+
+- **Histoire** : cinématique d'introduction, un fragment de récit à chaque vague, dialogues des boss (entrée, rage, mort) et fin illustrée quand l'aube revient.
+- **Éveils** : chaque Phare a une attaque ultime qui se charge en jouant (Aube éclatante, Pluie de météores, Hiver éternel, Tempête, Nuit sans fin, Arc-en-ciel).
+- **6 Phares**, dont Solène, secrète, débloquée en ramenant l'aube.
+- **Événements de nuit** : Éclipse, Étoile filante, Pluie d'éclats, La Nuée, Bénédiction de l'aube et le Marchand d'ombres, qui propose des pactes puissants mais risqués.
+- **3 boss** avec attaques signalées et phase de rage : l'Œil Abyssal (laser), la Couronne du Néant (colonnes, spirale, éclats protecteurs), le Tisserand des Abysses (toiles qui bloquent les orbes, aiguilles chercheuses) dans la Nuit éternelle.
+- **11 ennemis**, dont la Phalène qui se téléporte et le Pilier d'obsidienne, idéal pour les ricochets ; élites avec affixes (Rapide, Régénérant, Géant).
+- **Lunes du défi du jour** : un modificateur différent chaque jour (Lune rouge, Lune de verre, Lune noire…).
+- **15 succès** récompensés en Éclats, visibles dans le Codex.
+
 ## Mécaniques virales
 
 - **Défi du jour** : même graine et même Phare pour tout le monde, chaque jour.
