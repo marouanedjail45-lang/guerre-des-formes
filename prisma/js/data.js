@@ -54,6 +54,7 @@ export const FOES = {
   pilier:   { name: 'Pilier d’obsidienne', r: 26, hp: 240, spd: 8, dmg: 30, xp: 9, score: 90, col: '#3dd6ff', desc: 'Un monolithe : parfait pour les ricochets.' },
   comete:   { name: 'Étoile filante', r: 16, hp: 70, spd: 0, dmg: 0, xp: 12, score: 500, col: '#ffd23f', desc: 'Une lumière perdue. Abats-la avant qu’elle ne file.' },
   oeil:     { name: 'L’Œil Abyssal',        r: 64, hp: 1500, spd: 22, dmg: 50, xp: 40, score: 2000, col: '#ff3d6e', boss: true, desc: 'Gardien de la cinquième nuit.' },
+  tisserand:{ name: 'Le Tisserand des Abysses', r: 58, hp: 5200, spd: 18, dmg: 80, xp: 90, score: 8000, col: '#3dffc8', boss: true, desc: 'Gardien de la Nuit éternelle. Ses toiles arrêtent la lumière.' },
   couronne: { name: 'La Couronne du Néant', r: 66, hp: 3600, spd: 18, dmg: 80, xp: 80, score: 6000, col: '#b03dff', boss: true, desc: 'Reine de l’obscurité. Ses éclats la protègent.' },
 };
 
@@ -73,7 +74,7 @@ export const WAVES = [
 export function waveDef(n) { // n commence à 1
   if (n <= WAVES.length) return WAVES[n - 1];
   const k = n - WAVES.length;
-  const boss = k % 5 === 0 ? (k % 10 === 0 ? 'couronne' : 'oeil') : null;
+  const boss = k % 5 === 0 ? ['tisserand', 'couronne', 'oeil'][(k / 5 - 1) % 3] : null;
   return { name: 'Nuit éternelle ' + k, dur: 45, boss, rate: boss ? [1.6, 1.1] : [0.5, 0.3],
     mix: { larve: 2, fileuse: 2, gardien: 1.5, matrice: 1.2, cracheur: 1.2, colosse: 1.1, phalene: 1.3, pilier: 0.4 } };
 }
@@ -209,6 +210,7 @@ export const STORY = {
   },
   boss: {
     oeil:     { intro: '« Je te vois, petite flamme. Je vais te cligner. »', rage: '« ASSEZ ! Brûle dans mon regard ! »', death: '« Il y a… d’autres yeux… »' },
+    tisserand: { intro: '« Chaque fil que je tisse est une étoile que j’ai éteinte. »', rage: '« Ma toile… tu la déchires ?! »', death: '« Les fils… se dénouent… »' },
     couronne: { intro: '« Un Phare. Encore un. Je les ai tous éteints. »', rage: '« Tu oses blesser ta Reine ? »', death: '« Impossible… l’aube… »' },
   },
 };
@@ -223,6 +225,7 @@ export const ACH = [
   { id: 'r30',    name: 'Réaction en chaîne',  desc: 'Déclencher 30 réactions en une nuit.', reward: 80, test: r => r.reacts >= 30 },
   { id: 'oeil',   name: 'Aveugler l’Œil',      desc: 'Vaincre l’Œil Abyssal.',             reward: 100, test: r => r.wave > 5 || r.won },
   { id: 'aube',   name: 'Porteur d’aube',      desc: 'Vaincre la Couronne du Néant.',      reward: 300, test: r => r.won || r.wave > 10 },
+  { id: 'tiss',   name: 'Briseur de toiles',   desc: 'Vaincre le Tisserand des Abysses.',  reward: 250, test: r => r.wave > 15 },
   { id: 'nuit5',  name: 'Nuit éternelle',      desc: 'Atteindre la Nuit éternelle 5.',     reward: 300, test: r => r.wave >= 15 },
   { id: 'ult',    name: 'Éveillé',             desc: 'Déclencher 25 Éveils au total.',     reward: 100, test: (r, S) => S.ults >= 25 },
   { id: 'pacte',  name: 'Signé dans l’ombre',  desc: 'Accepter un pacte du Marchand.',     reward: 50,  test: r => r.pacts > 0 },

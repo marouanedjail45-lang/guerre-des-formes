@@ -276,7 +276,7 @@ export class Game {
       const spd = Math.hypot(b.vx, b.vy), minVy = spd * 0.26;
       if (Math.abs(b.vy) < minVy) { b.vy = (b.vy >= 0 ? 1 : -1) * minVy; const vx = Math.sqrt(Math.max(0, spd * spd - minVy * minVy)); b.vx = (b.vx >= 0 ? 1 : -1) * vx; }
       b.trail.push(b.x, b.y); if (b.trail.length > 20) b.trail.splice(0, 2);
-      if (!this.lowGfx && Math.random() < 0.35) {
+      if (!this.lowGfx && this.parts.length < 480 && Math.random() < 0.35) {
         const T = b.type;
         if (T === 'braise') this.parts.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 30, vy: -40 - Math.random() * 40, t: 0.45, t0: 0.45, col: Math.random() < 0.5 ? '#ff7a3d' : '#ffd23f', s: 2.5, g: 0 });
         else if (T === 'givre') this.parts.push({ x: b.x + (Math.random() - 0.5) * 8, y: b.y + (Math.random() - 0.5) * 8, vx: 0, vy: 10, t: 0.6, t0: 0.6, col: '#e0fbff', s: 1.8, g: 0 });
@@ -395,12 +395,20 @@ export class Game {
     if (y < 0 && type !== 'comete' && !this.lowGfx) this.ring(x, 4, e.col, e.r * 1.6, 0.5, 3);
     if (elite) { e.affix = this.R.pick(['rapide', 'regen', 'geant']); if (e.affix === 'rapide') e.spd *= 1.6; if (e.affix === 'geant') { e.r *= 1.25; e.hp = e.maxhp = e.hp * 1.6; } }
     if (type === 'comete') { e.hp = e.maxhp = d.hp * hs; e.dir = this.R() < 0.5 ? 1 : -1; e.x = e.dir > 0 ? -30 : WW + 30; e.y = this.R.range(0.12, 0.3) * this.H; }
-    if (type === 'oeil' || type === 'couronne') {
+    if (type === 'oeil' || type === 'couronne' || type === 'tisserand') {
       e.hp = e.maxhp = d.hp * (1 + 0.55 * Math.floor((this.wave - 1) / 5)) * (this.wave > 10 ? hpScale(this.wave) / hpScale(10) : 1);
       e.atkT = 2.5; e.sumT = 6; e.spiralT = 0; e.shardT = 0; this.boss = e;
       if (type === 'couronne') this.makeShards(e);
     }
     this.foes.push(e); return e;
+  }
+  makeWeb(e) {
+    const n = 7, w = this.R.range(0.45, 0.7) * WW, x0 = clamp(e.x - w / 2, 20, WW - 20 - w), y = e.y + e.r + 40; let prev = null;
+    for (let k = 0; k < n; k++) {
+      const node = this.spawnFoe('larve', x0 + k * w / (n - 1), y);
+      Object.assign(node, { type: 'noeud', r: 10, hp: 45 * hpScale(this.wave) / 3, xp: 0, score: 20, col: '#3dffc8', dmg: 5, spd: 20, prev, web: true });
+      node.maxhp = node.hp; prev = node;
+    }
   }
   makeShards(e) {
     for (let k = 0; k < 6; k++) this.foes.push({ type: 'eclat', shard: true, parent: e, ang: k * TAU / 6, x: e.x, y: e.y, r: 15, hp: 70 * hpScale(this.wave) / 3, maxhp: 1, col: '#d58bff',
@@ -537,6 +545,10 @@ export class Game {
         this.ring(e.x, e.y, '#ff3d6e', e.r + 20, 0.4, 4);
       }
       if (e.sumT <= 0) { e.sumT = rage ? 5 : 7; for (let k = 0; k < 3; k++) this.spawnFoe('larve', clamp(e.x + (k - 1) * 50, 20, WW - 20), e.y + 30); }
+    } else if (e.type === 'tisserand') {
+      e.y = ty + Math.sin(e.t * 1.4) * 30;
+      if (e.atkT <= 0) { e.atkT = rage ? 4 : 5.5; this.makeWeb(e); }
+      if (e.sumT <= 0) { e.sumT = rage ? 3 : 4.5; for (let k = 0; k < (rage ? 5 : 3); k++) { const a = Math.PI / 2 + (k - 1) * 0.5; this.fireShot(e.x, e.y + e.r * 0.5, a, 90); this.shots[this.shots.length - 1].homing = 1.6; } }
     } else {
       if (e.atkT <= 0) { e.atkT = rage ? 3.6 : 4.6; e.spiralT = 1.8; }
       if (e.spiralT > 0) { e.spiralT -= dt; e.spA = (e.spA || 0) + dt * 5; if (((e.t * 12) | 0) !== ((e.t * 12 - dt * 12) | 0)) { for (let k = 0; k < 2; k++) this.fireShot(e.x, e.y, e.spA + k * Math.PI, 100); } }
@@ -653,7 +665,9 @@ export class Game {
   updateShots(dt) {
     const p = this.p;
     for (const s of this.shots) {
-      if (s.dead) continue; s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      if (s.dead) continue; s.t += dt;
+      if (s.homing > 0) { s.homing -= dt; const a = Math.atan2(p.y - 10 - s.y, p.x - s.x), cur = Math.atan2(s.vy, s.vx), sp = Math.hypot(s.vx, s.vy); let d = a - cur; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; const na = cur + clamp(d, -2.2 * dt, 2.2 * dt); s.vx = Math.cos(na) * sp; s.vy = Math.sin(na) * sp; }
+      s.x += s.vx * dt; s.y += s.vy * dt;
       if (Math.abs(s.x - p.x) < 16 + s.r && Math.abs(s.y - (p.y - 8)) < 20 + s.r) { s.dead = true; this.hurt(8); this.burst(s.x, s.y, '#3dffc8', 10, 160); }
       if (s.y > this.H + 20 || s.x < -20 || s.x > WW + 20) s.dead = true;
     }
@@ -965,6 +979,12 @@ export class Game {
       c.globalCompositeOperation = 'source-over';
     }
     if (e.type === 'couronne') return this.drawCrown(c, e, now);
+    if (e.type === 'tisserand') return this.drawWeaver(c, e, now);
+    if (e.type === 'noeud') {
+      if (e.prev && !e.prev.dead) { c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(61,255,200,.55)'; c.lineWidth = 2; c.beginPath(); c.moveTo(e.prev.x, e.prev.y); c.quadraticCurveTo((e.x + e.prev.x) / 2, (e.y + e.prev.y) / 2 + 8, e.x, e.y); c.stroke(); c.globalCompositeOperation = 'source-over'; }
+      c.fillStyle = e.flash > 0 ? '#fff' : '#03140f'; c.strokeStyle = e.col; c.lineWidth = 2; c.beginPath(); c.arc(e.x, e.y, e.r, 0, TAU); c.fill(); c.stroke();
+      c.fillStyle = e.col; c.beginPath(); c.arc(e.x, e.y, 3, 0, TAU); c.fill(); this.drawStatus(c, e, now); return;
+    }
     // corps
     this.blobPath(c, e, now);
     const bg = c.createRadialGradient(e.x - e.r * 0.3, e.y - e.r * 0.4, e.r * 0.1, e.x, e.y, e.r * 1.1);
@@ -1031,6 +1051,26 @@ export class Game {
     this.drawStatus(c, e, now);
     if (e.flash > 0) { c.fillStyle = `rgba(255,255,255,${Math.min(0.8, e.flash * 8)})`; c.beginPath(); c.arc(e.x, e.y, r, 0, TAU); c.fill(); }
   }
+  drawWeaver(c, e, now) {
+    const r = e.r;
+    c.strokeStyle = '#0a1a16'; c.lineCap = 'round'; c.lineJoin = 'round';
+    for (let k = 0; k < 8; k++) {
+      const side = k < 4 ? -1 : 1, i = k % 4, base = (side < 0 ? Math.PI : 0) + (i - 1.5) * 0.45 * side, w = Math.sin(now * 4 + k) * 0.15;
+      const kx = e.x + Math.cos(base + w) * r * 1.5, ky = e.y + Math.sin(base + w) * r * 1.1 - 20, fx = e.x + Math.cos(base + w * 2) * r * 2.1, fy = e.y + Math.sin(base) * r * 1.4 + 30;
+      c.lineWidth = 7; c.beginPath(); c.moveTo(e.x, e.y); c.lineTo(kx, ky); c.lineTo(fx, fy); c.stroke();
+      c.strokeStyle = 'rgba(61,255,200,.6)'; c.lineWidth = 1.5; c.stroke(); c.strokeStyle = '#0a1a16';
+    }
+    c.lineCap = 'butt';
+    c.fillStyle = '#041411'; c.beginPath(); c.ellipse(e.x, e.y, r, r * 0.9, 0, 0, TAU); c.fill(); c.strokeStyle = e.col; c.lineWidth = 3; c.stroke();
+    c.beginPath(); c.ellipse(e.x, e.y + r * 0.95, r * 0.55, r * 0.45, 0, 0, TAU); c.fillStyle = '#062a22'; c.fill(); c.stroke();
+    const look = Math.atan2(this.p.y - e.y, this.p.x - e.x);
+    [[-0.35, -0.2, 0.16], [0.35, -0.2, 0.16], [-0.15, -0.45, 0.1], [0.15, -0.45, 0.1], [-0.55, 0.05, 0.08], [0.55, 0.05, 0.08]].forEach(([ox, oy, rs]) => {
+      const ex = e.x + ox * r, ey = e.y + oy * r; c.fillStyle = '#c8fff0'; c.beginPath(); c.arc(ex, ey, rs * r, 0, TAU); c.fill();
+      c.fillStyle = '#00140e'; c.beginPath(); c.arc(ex + Math.cos(look) * rs * r * 0.4, ey + Math.sin(look) * rs * r * 0.4, rs * r * 0.5, 0, TAU); c.fill();
+    });
+    this.drawStatus(c, e, now);
+    if (e.flash > 0) { c.fillStyle = `rgba(255,255,255,${Math.min(0.8, e.flash * 8)})`; c.beginPath(); c.ellipse(e.x, e.y, r, r * 0.9, 0, 0, TAU); c.fill(); }
+  }
   drawCrown(c, e, now) {
     const r = e.r;
     c.fillStyle = '#0d0418'; c.beginPath(); c.arc(e.x, e.y, r, 0, TAU); c.fill(); c.strokeStyle = e.col; c.lineWidth = 3; c.stroke();
@@ -1051,7 +1091,7 @@ export class Game {
   }
   drawShots(c, now) {
     for (const s of this.shots) {
-      c.globalCompositeOperation = 'lighter'; c.drawImage(glow('#3dffc8'), s.x - 18, s.y - 18, 36, 36); c.globalCompositeOperation = 'source-over';
+      c.globalCompositeOperation = 'lighter'; c.drawImage(glow(s.homing !== undefined ? '#c8fff0' : '#3dffc8'), s.x - 18, s.y - 18, 36, 36); c.globalCompositeOperation = 'source-over';
       c.fillStyle = '#04100c'; c.beginPath(); c.arc(s.x, s.y, s.r, 0, TAU); c.fill(); c.strokeStyle = '#3dffc8'; c.lineWidth = 2; c.stroke();
     }
   }

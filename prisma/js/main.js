@@ -129,7 +129,7 @@ const COMBO_COL = ['#9fdcff', '#7fe8ff', '#b6ff5c', '#ffd23f', '#ff9a3d', '#ff3d
 function hud(g) {
   setW('#hpI', g.hp / g.st.maxhp); setTxt('#hpT', `${Math.ceil(g.hp)} / ${Math.round(g.st.maxhp)}`);
   setTxt('#scoreT', fmt(g.score)); setTxt('#lvT', g.lvl); setW('#xpI', g.xp / g.xpNext);
-  setTxt('#waveT', g.wave > 10 ? 'NUIT ÉTERNELLE ' + (g.wave - 10) : 'VAGUE ' + Math.max(1, g.wave) + ' / 10');
+  setTxt('#waveT', g.wave > 10 ? '∞ NUIT ' + (g.wave - 10) : 'VAGUE ' + Math.max(1, g.wave) + ' / 10');
   const cb = $('#combo');
   if (g.combo >= 2) {
     cb.classList.add('on');
