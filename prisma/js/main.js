@@ -1,7 +1,7 @@
 // PRISMA — interface, sauvegarde, défis partagés, carte de score
 import { Game, drawGem } from './game.js';
 import { Audio } from './audio.js';
-import { ELEM, REACT, FOES, CHARS, META, RAR, CARDS, hashStr, STORY, ULTS, ACH } from './data.js';
+import { ELEM, REACT, FOES, CHARS, META, RAR, CARDS, hashStr, STORY, ULTS, ACH, MOONS } from './data.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -55,13 +55,15 @@ function refreshTitle() {
   $('#charInfo').textContent = ch.name;
   $('#best').textContent = S.best ? `Record : ${fmt(S.best)} pts · vague ${S.bestWave}` : 'Huit minutes pour ramener l’aube.';
   const d = todayKey(), db = S.daily[d];
-  $('#dailyInfo').textContent = db ? `Ton meilleur : ${fmt(db)}` : `Avec ${dailyChar().name}`;
+  $('#dailyInfo').textContent = (db ? `Record ${fmt(db)} · ` : '') + `${dailyMoon().name} · ${dailyChar().name}`;
+  $('#bDaily').title = dailyMoon().desc;
 }
 
 // ---------- défis ----------
 function todayKey() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 function dailySeed() { return hashStr('prisma-' + todayKey()); }
 function dailyChar() { return CHARS[dailySeed() % CHARS.length]; }
+function dailyMoon() { return MOONS[(dailySeed() >>> 5) % MOONS.length]; }
 let chal = null;
 function parseHash() {
   const m = location.hash.match(/^#defi-([a-z0-9]+)-([a-z]+)-(\d+)$/);
@@ -107,13 +109,13 @@ function startRun(opts) {
   $('#boss').classList.remove('on');
   run = opts;
   game.settings.shake = S.set.shake; game.settings.haptics = S.set.haptics;
-  game.start({ char: opts.char, seed: opts.seed, meta: S.meta, daily: !!opts.daily });
+  game.start({ char: opts.char, seed: opts.seed, meta: S.meta, daily: !!opts.daily, moon: opts.moon });
   if (!S.tutoDone) hint('Glisse pour déplacer le Phare · rattrape les orbes qui redescendent', 7000);
   const U = ULTS[(CHARS.find(c => c.id === opts.char) || CHARS[0]).ult]; $('#ultBtn').style.setProperty('--uc', U.col); $('#ultBtn').title = U.name + ' — ' + U.desc;
   lastHud = {};
 }
 $('#bPlay').addEventListener('click', () => { const go = () => startRun({ char: S.sel, seed: (Math.random() * 2 ** 31) | 0 }); if (!S.introSeen) { S.introSeen = true; save(); audio.init(); playStory(STORY.intro, go); } else go(); });
-$('#bDaily').addEventListener('click', () => startRun({ char: dailyChar().id, seed: dailySeed(), daily: true }));
+$('#bDaily').addEventListener('click', () => { startRun({ char: dailyChar().id, seed: dailySeed(), daily: true, moon: dailyMoon().id }); setTimeout(() => showEvent({ name: dailyMoon().name.toUpperCase(), desc: dailyMoon().desc }), 400); });
 $('#bChal').addEventListener('click', () => { if (chal) startRun({ char: chal.char, seed: chal.seed, chal: chal.score }); });
 
 // ---------- HUD ----------
@@ -262,7 +264,7 @@ function endRun(res) {
   const W = res.wave > 10 ? 'Nuit éternelle ' + (res.wave - 10) : 'Vague ' + res.wave + ' / 10';
   let sub = `${CHARS.find(c => c.id === res.char).name} · ${W}`;
   if (run && run.chal) sub += res.score > run.chal ? ' · Défi relevé !' : ` · Défi : ${fmt(run.chal)}`;
-  if (res.daily) sub += ' · Défi du jour';
+  if (res.daily) sub += ' · ' + dailyMoon().name;
   $('#endSub').textContent = sub;
   $('#endRec').classList.toggle('on', rec);
   $('#endEarn').textContent = fmt(earn);

@@ -1,5 +1,5 @@
 // PRISMA — moteur : simulation, physique des orbes, ennemis, réactions, rendu néon
-import { TAU, clamp, lerp, rng, ELEM, STATUS_ELEMS, REACT, reactKey, FOES, waveDef, hpScale, CHARS, CARDS, RAR, EVENTS, PACTS, STORY, ULTS } from './data.js';
+import { TAU, clamp, lerp, rng, ELEM, STATUS_ELEMS, REACT, reactKey, FOES, waveDef, hpScale, CHARS, CARDS, RAR, EVENTS, PACTS, STORY, ULTS, MOONS } from './data.js';
 
 const WW = 420; // largeur du monde
 const BASE_DMG = 10, BASE_SPD = 440;
@@ -123,23 +123,26 @@ export class Game {
     this.st = { dmg: 1 + 0.06 * (meta.pow || 0), rate: 1, speed: 1, size: 1, crit: 0.05, critMul: 2, pierce: 0,
       magnet: 70 * (1 + 0.2 * (meta.mag || 0)), catchR: 38, pspeed: 1, maxhp: 100 + 15 * (meta.vit || 0),
       nova: 0, sat: 0, beam: 0, gerbe: 0, wallBonus: 0, regen: 0, xpMul: 1, reactMul: 1, prisme: 0, comboT: 0, comboDmg: 0,
-      burnMul: 1, glass: 0, elem: {} };
+      burnMul: 1, glass: 0, ultRate: 1 + 0.15 * (meta.eveil || 0), elem: {} };
     this.orbs = []; this.taken = {};
     ch.orbs.forEach(t => this.addOrb(t));
     for (let i = 0; i < (meta.orb || 0); i++) this.addOrb('lumiere');
     ch.mod(this);
     for (const t of ch.orbs) if (t !== 'lumiere') this.st.elem[t] = this.st.elem[t] || 1;
+    this.moon = o.moon ? MOONS.find(m => m.id === o.moon) : null; this.spawnMul = 1;
+    this.foeSpd = 1; this.foeHp = 1; this.scoreMul = 1; this.gems = [];
+    if (this.moon) this.moon.apply(this);
     this.hp = this.st.maxhp;
     this.p = { x: WW / 2, tx: WW / 2, y: this.railY, vx: 0, hurt: 0, rot: 0, fireT: 0.6, squash: 0 };
-    this.seenTypes = new Set(); this.balls = []; this.foes = []; this.shots = []; this.gems = []; this.sparks = [];
+    this.seenTypes = new Set(); this.balls = []; this.foes = []; this.shots = []; this.gems = this.gems || []; this.sparks = [];
     this.parts = []; this.rings = []; this.texts = []; this.bolts = []; this.beams = [];
     this.lvl = 1; this.xp = 0; this.xpNext = this.needXp(1); this.pendingLvl = 0;
     this.combo = 0; this.comboTimer = 0; this.maxCombo = 0; this.score = 0; this.kills = 0; this.reacts = 0; this.reactSet = {};
     this.time = 0; this.freeze = 0; this.slow = 1; this.shake = 0; this.flash = 0; this.hurtFlash = 0;
     this.rerolls = meta.reroll || 0; this.revive = meta.revive ? 1 : 0;
     this.beamT = 3; this.satA = 0; this.prismeCd = 0; this.gemChain = 0; this.gemChainT = 0;
-    this.wave = 0; this.waveT = 0; this.spawnT = 2; this.breakT = 1.2; this.boss = null; this.won = false; this.winT = 0;
-    this.foeSpd = 1; this.foeHp = 1; this.scoreMul = 1; this.ult = 0; this.ultFx = []; this.ultFlash = 0; this.ults = 0; this.pacts = 0;
+    this.wave = 0; this.waveT = 0; this.spawnT = 2; this.breakT = 1.2; this.boss = null; this.won = false; this.winT = 0; this.cine = 0;
+    this.ult = 0; this.ultFx = []; this.ultFlash = 0; this.ults = 0; this.pacts = 0;
     this.shield = 0; this.ev = {}; this.teles = []; this.dawn = 0; this.waveHurt = 0; this.cleanWaves = 0; this.lastEvent = 0;
     this.mode = 'play'; this.over = false; this.runId = (this.runId || 0) + 1;
     if (!demo) { this.au.intensity = 0.1; }
@@ -273,13 +276,21 @@ export class Game {
       const spd = Math.hypot(b.vx, b.vy), minVy = spd * 0.26;
       if (Math.abs(b.vy) < minVy) { b.vy = (b.vy >= 0 ? 1 : -1) * minVy; const vx = Math.sqrt(Math.max(0, spd * spd - minVy * minVy)); b.vx = (b.vx >= 0 ? 1 : -1) * vx; }
       b.trail.push(b.x, b.y); if (b.trail.length > 20) b.trail.splice(0, 2);
+      if (!this.lowGfx && Math.random() < 0.35) {
+        const T = b.type;
+        if (T === 'braise') this.parts.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 30, vy: -40 - Math.random() * 40, t: 0.45, t0: 0.45, col: Math.random() < 0.5 ? '#ff7a3d' : '#ffd23f', s: 2.5, g: 0 });
+        else if (T === 'givre') this.parts.push({ x: b.x + (Math.random() - 0.5) * 8, y: b.y + (Math.random() - 0.5) * 8, vx: 0, vy: 10, t: 0.6, t0: 0.6, col: '#e0fbff', s: 1.8, g: 0 });
+        else if (T === 'venin') this.parts.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 20, vy: 30, t: 0.5, t0: 0.5, col: '#8dff4a', s: 2.6, g: 0 });
+        else if (T === 'spectre') this.parts.push({ x: b.x, y: b.y, vx: 0, vy: 0, t: 0.5, t0: 0.5, col: '#b97bff', s: 4, g: 0 });
+        else if (T === 'foudre' && Math.random() < 0.4) { const a = Math.random() * TAU; this.parts.push({ x: b.x, y: b.y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, t: 0.12, t0: 0.12, col: '#fff27a', s: 2, g: 1, line: true }); }
+      }
     }
   }
   wallHit(b) { b.wall++; if (!this.demo) this.au.wall(); this.burst(b.x, b.y, ELEM[b.type].glow, 2, 60); }
   loseBall(b) { if (b.orb) { b.orb.state = 'cool'; b.orb.t = 0.3; if (this.st.glass && this.mode === 'play' && !this.demo) { this.hp -= this.st.glass; if (this.hp <= 0) this.hurt(0); } } }
   catchBall(b) {
     const p = this.p, perfect = Math.abs(b.x - p.x) < this.st.catchR * 0.35;
-    this.combo += perfect ? 2 : 1; this.ult = Math.min(1, this.ult + (perfect ? 0.012 : 0.006)); this.comboTimer = 3 + this.st.comboT; this.maxCombo = Math.max(this.maxCombo, this.combo);
+    this.combo += perfect ? 2 : 1; this.ult = Math.min(1, this.ult + (perfect ? 0.012 : 0.006) * this.st.ultRate); this.comboTimer = 3 + this.st.comboT; this.maxCombo = Math.max(this.maxCombo, this.combo);
     p.squash = 1.2;
     this.ring(b.x, b.y, ELEM[b.type].glow, 46, 0.35, 3);
     this.burst(b.x, b.y, ELEM[b.type].col, 10, 180);
@@ -351,7 +362,7 @@ export class Game {
   }
   react(e, el, s, dmg) {
     const key = reactKey(el, s), R = REACT[key], M = this.st.reactMul, rad = 1 + (M - 1) * 0.35;
-    this.reacts++; this.clearSt(e, s); this.ult = Math.min(1, this.ult + 0.02);
+    this.reacts++; this.clearSt(e, s); this.ult = Math.min(1, this.ult + 0.02 * this.st.ultRate);
     const first = !this.reactSet[key]; this.reactSet[key] = (this.reactSet[key] || 0) + 1;
     this.addText(e.x, e.y - e.r - 14, R.name, R.col, 17, true);
     this.ring(e.x, e.y, R.col, 70 * rad, 0.4, 5);
@@ -381,6 +392,7 @@ export class Game {
       seed: Math.random() * 100, flash: 0, hitT: 0, shieldFlash: 0, burn: 0, chill: 0, frozen: 0, shock: 0, poison: 0, pStacks: 0, armor: 0, dotAcc: 0, dotT: 0,
       blink: Math.random() * 4, shootT: 2 + Math.random() * 2, stopY: this.R.range(0.18, 0.42) * this.H, satCd: 0, beamCd: 0, t: 0 };
     e.maxhp = e.hp; this.seenTypes.add(type);
+    if (y < 0 && type !== 'comete' && !this.lowGfx) this.ring(x, 4, e.col, e.r * 1.6, 0.5, 3);
     if (elite) { e.affix = this.R.pick(['rapide', 'regen', 'geant']); if (e.affix === 'rapide') e.spd *= 1.6; if (e.affix === 'geant') { e.r *= 1.25; e.hp = e.maxhp = e.hp * 1.6; } }
     if (type === 'comete') { e.hp = e.maxhp = d.hp * hs; e.dir = this.R() < 0.5 ? 1 : -1; e.x = e.dir > 0 ? -30 : WW + 30; e.y = this.R.range(0.12, 0.3) * this.H; }
     if (type === 'oeil' || type === 'couronne') {
@@ -405,11 +417,11 @@ export class Game {
     const prog = W.boss ? 0.5 : clamp(this.waveT / W.dur, 0, 1);
     this.spawnT -= dt;
     if (this.spawnT <= 0 && !(W.boss && this.waveT < 3)) {
-      this.spawnT = lerp(W.rate[0], W.rate[1], prog) * this.R.range(0.75, 1.25) * (W.boss ? 1 : 0.8);
+      this.spawnT = lerp(W.rate[0], W.rate[1], prog) * this.R.range(0.75, 1.25) * (W.boss ? 1 : 0.8) * this.spawnMul;
       this.spawnGroup(W);
     }
     if (W.boss && this.waveT > 2.5 && !this.boss && !this.bossSpawned) {
-      this.bossSpawned = true; const b = this.spawnFoe(W.boss, WW / 2, -80);
+      this.bossSpawned = true; const b = this.spawnFoe(W.boss, WW / 2, -80); this.cine = 2.6;
       if (!this.demo) { this.au.roar(); this.hk.boss && this.hk.boss(FOES[W.boss].name); this.say(W.boss, 'intro'); }
       this.shakeIt(10);
     }
@@ -657,7 +669,7 @@ export class Game {
     if (!this.demo) this.au.kill(big);
     if (e.shard) { this.score += 50; return; }
     this.kills++;
-    this.ult = Math.min(1, this.ult + (e.boss ? 0.3 : e.elite ? 0.08 : 0.011));
+    this.ult = Math.min(1, this.ult + (e.boss ? 0.3 : e.elite ? 0.08 : 0.011) * this.st.ultRate);
     if (e.type === 'comete') { this.gems.push({ x: e.x, y: e.y, vx: 0, vy: -50, v: 1, kind: 'chest', t: 0 }); this.addText(e.x, e.y - 30, 'TRÉSOR !', '#ffd23f', 20, true); }
     this.score += Math.round(this.scoreMul * e.score * (1 + Math.min(this.combo, 60) * 0.05) * (1 + (this.wave - 1) * 0.15));
     let xp = e.xp;
@@ -772,7 +784,7 @@ export class Game {
   }
   updateExtras(dt) {
     const p = this.p;
-    this.prismeCd -= dt;
+    this.prismeCd -= dt; if (this.cine > 0) this.cine -= dt;
     if (this.palFade < 1) this.palFade = Math.min(1, this.palFade + dt * 0.5);
     if (this.won) this.dawn = Math.min(1, this.dawn + dt * 0.45);
     // satellites
@@ -879,6 +891,7 @@ export class Game {
       c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(-20, -20, WW + 40, H + 40);
       c.drawImage(glow('#ffd23f'), WW / 2 - 300, this.railY - 160 - 120 * this.dawn, 600, 400); c.globalCompositeOperation = 'source-over';
     }
+    if (this.cine > 0) { const k = Math.min(1, this.cine * 2, (2.6 - this.cine) * 3) * 48; c.fillStyle = '#000'; c.fillRect(-20, -20, WW + 40, k + 20); c.fillRect(-20, H - k, WW + 40, k + 20); }
     if (this.ultFlash > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = this.ultFlash * 0.5; c.fillStyle = this.ultCol || '#fff'; c.fillRect(-20, -20, WW + 40, H + 40); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
     if (this.hurtFlash > 0) { const g = c.createRadialGradient(WW / 2, H / 2, H * 0.25, WW / 2, H / 2, H * 0.75); g.addColorStop(0, 'rgba(255,0,40,0)'); g.addColorStop(1, `rgba(255,20,60,${this.hurtFlash * 0.7})`); c.fillStyle = g; c.fillRect(-20, -20, WW + 40, H + 40); }
     if (this.flash > 0) { c.fillStyle = `rgba(255,255,255,${this.flash * 0.45})`; c.fillRect(-20, -20, WW + 40, H + 40); }

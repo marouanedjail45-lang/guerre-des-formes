@@ -111,6 +111,7 @@ export const META = [
   { id: 'orb',    name: 'Orbe supplémentaire',  max: 2, cost: l => 220 + l * 280, desc: () => '+1 orbe de Lumière au départ' },
   { id: 'luck',   name: 'Fortune',              max: 5, cost: l => 60 + l * 70,  desc: l => `+${(l + 1) * 10} % d’Éclats, cartes rares plus fréquentes` },
   { id: 'reroll', name: 'Relance',              max: 3, cost: l => 90 + l * 110, desc: l => `${l + 1} relance${l ? 's' : ''} de cartes par partie` },
+  { id: 'eveil',  name: 'Cœur d’Éveil',        max: 3, cost: l => 120 + l * 120, desc: l => `L’Éveil se charge ${(l + 1) * 15} % plus vite` },
   { id: 'revive', name: 'Second souffle',       max: 1, cost: () => 450,         desc: () => 'Ressuscite une fois avec 50 % des PV' },
 ];
 
@@ -160,6 +161,7 @@ CARDS.push(
   { id: 'xp',     icon: 'xp',     rar: 'c', max: 3, name: 'Savoir',          desc: () => '+15 % d’expérience.', apply: g => { g.st.xpMul += 0.15; } },
   { id: 'catal',  icon: 'catal',  rar: 'l', max: 2, name: 'Catalyseur',      desc: () => 'Réactions +70 % de dégâts et zones plus grandes.', can: g => Object.keys(g.st.elem).length >= 2, apply: g => { g.st.reactMul += 0.7; } },
   { id: 'prisme', icon: 'prisme', rar: 'l', max: 1, name: 'Prisme absolu',   desc: () => 'Chaque capture parfaite déclenche un éclat qui touche tous les ennemis à l’écran.', apply: g => { g.st.prisme = 1; } },
+  { id: 'ardeur', icon: 'nova', rar: 'r', max: 3, name: 'Ardeur', desc: () => 'L’Éveil se charge 25 % plus vite.', apply: g => { g.st.ultRate += 0.25; } },
   { id: 'chrono', icon: 'chrono', rar: 'e', max: 3, name: 'Combo éternel',   desc: () => 'Le combo dure 1,5 s de plus, +5 % de dégâts par palier de combo.', apply: g => { g.st.comboT += 1.5; g.st.comboDmg += 0.05; } },
 );
 export const cardById = id => CARDS.find(c => c.id === id);
@@ -227,4 +229,14 @@ export const ACH = [
   { id: 'daily',  name: 'Rituel quotidien',    desc: 'Terminer un Défi du jour.',          reward: 60,  test: r => r.daily },
   { id: 'chal',   name: 'Duelliste',           desc: 'Battre le score d’un ami.',          reward: 120, test: r => r.chalWon },
   { id: 'all',    name: 'Gardien des Phares',  desc: 'Débloquer tous les Phares.',         reward: 200, test: (r, S) => CHARS.every(c => S.chars[c.id]) },
+];
+
+// ---------- Lunes du défi du jour ----------
+export const MOONS = [
+  { id: 'rouge',  name: 'Lune rouge',      desc: 'Ombres 25 % plus rapides, score ×1,5.', apply: g => { g.foeSpd *= 1.25; g.scoreMul *= 1.5; } },
+  { id: 'verre',  name: 'Lune de verre',   desc: 'Critique +25 %, mais 60 PV max en moins.', apply: g => { g.st.crit += 0.25; g.st.maxhp -= 60; } },
+  { id: 'riche',  name: 'Lune pleine',     desc: 'Expérience ×1,5 et un coffre d’élite au départ.', apply: g => { g.st.xpMul += 0.5; g.gems.push({ x: 210, y: 300, vx: 0, vy: 0, v: 1, kind: 'chest', t: 0 }); } },
+  { id: 'echo',   name: 'Lune d’écho',     desc: 'Chaque orbe a 50 % de chance d’être doublé.', apply: g => { g.st.gerbe += 0.5; } },
+  { id: 'eveil',  name: 'Lune d’argent',   desc: 'L’Éveil se charge deux fois plus vite.', apply: g => { g.st.ultRate += 1; } },
+  { id: 'horde',  name: 'Lune noire',      desc: 'Ombres plus nombreuses mais plus fragiles.', apply: g => { g.foeHp *= 0.7; g.spawnMul = 0.7; } },
 ];
