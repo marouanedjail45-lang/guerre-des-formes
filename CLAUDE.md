@@ -45,10 +45,15 @@ Applique le skill **`amelioration-continue`** à la fin de toute tâche notable 
 - [x] Réservations de test supprimées.
 - [x] Position GPS exacte (Base Adresse Nationale) dans `src/lib/seo.ts`.
 - [ ] Gérant : changer le mot de passe provisoire (« Mot de passe oublié » ou dashboard Supabase).
-- [ ] Gérant : désactiver les inscriptions publiques (Supabase > Authentication > Sign In / Providers).
+- [x] Inscriptions fermées par la base (migration 0005, trigger sur auth.users) — testé en ligne.
 - [ ] E-mails : clé Resend + domaine vérifié → secrets `RESEND_API_KEY`, `MAIL_FROM`, `RESTAURANT_EMAIL`.
-- [ ] Infos du gérant : téléphone, Instagram, e-mail de contact (`src/data/contact.json`),
-      mentions légales (« [à compléter] »), photos, nom de domaine.
+- [x] Téléphone (07 83 02 19 36) et mentions légales : La Fabrique des Délices, SAS,
+      SIREN 999 608 268 (registre officiel vérifié : recherche-entreprises.api.gouv.fr).
+- [ ] Capital social de la SAS (à ajouter aux mentions légales).
+- [ ] Instagram, e-mail de contact public (`src/data/contact.json`), photos.
+- [ ] Domaine lafabrique-saintetienne.fr : libre au 2026-12-06 (RDAP AFNIC 404). Le gérant
+      l'achète, puis : Netlify (domaine perso + HTTPS), `PUBLIC_SITE_URL`, secret `SITE_URL`
+      des fonctions, Resend (sous-domaine mail.), `DEFAULT_SITE_URL` dans `_shared/deno.ts`.
 
 ## Leçons apprises
 
@@ -71,3 +76,8 @@ Applique le skill **`amelioration-continue`** à la fin de toute tâche notable 
 - 2026-12-06 — Netlify injecte un script « hud » (Drawer) que la CSP de /gerant bloque : normal,
   sans effet. Lighthouse en ligne : 98–100 partout ; poids accueil 187 Ko.
 - 2026-12-06 — Géocodage fiable et gratuit : https://api-adresse.data.gouv.fr/search/?q=…
+- 2026-12-06 — Infos d'entreprise : https://recherche-entreprises.api.gouv.fr/search?q=<SIREN>
+  (forme, SIRET du siège, dirigeants). TVA = FR + ((12 + 3 × (SIREN mod 97)) mod 97) + SIREN.
+- 2026-12-06 — Disponibilité d'un .fr : `curl -s -o /dev/null -w "%{http_code}" https://rdap.nic.fr/domain/<nom>` (404 = libre).
+- 2026-12-06 — Resend : guide agent https://resend.com/setup.md ; préférer le connecteur Resend
+  (OAuth) ou une clé saisie via formulaire sécurisé, jamais dans le chat.

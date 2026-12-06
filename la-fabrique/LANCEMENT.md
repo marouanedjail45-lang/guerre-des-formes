@@ -60,12 +60,28 @@ marqués **(à noter)**. Ne les envoyez jamais par e-mail ni dans une conversati
 
 ## 3. Le compte du gérant
 
-1. **Désactivez les inscriptions** : **Authentication → Sign In / Providers**, décochez
-   *Allow new users to sign up*. Sans cela, n’importe qui pourrait se créer un compte (il ne verrait
-   rien, mais autant fermer la porte).
+1. **Inscriptions** : elles sont déjà fermées par la base de données (migration
+   `0005_signups_closed.sql`) : toute création de compte par le service Auth est refusée, même si
+   *Allow new users to sign up* reste coché. Décocher l’option reste une bonne habitude.
 2. **Authentication → URL Configuration** : *Site URL* = votre adresse du site.
-3. **Authentication → Users → Add user → Create new user** : l’e-mail du gérant et un mot de passe
-   solide **(à noter)**, cochez *Auto Confirm User*.
+3. **Créer le compte** : « Add user » du tableau de bord est bloqué par la fermeture des inscriptions.
+   Créez-le en SQL (**SQL Editor**, ou Claude avec le connecteur), en remplaçant e-mail et mot de passe :
+
+   ```sql
+   with u as (
+     insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+       raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+       confirmation_token, email_change, email_change_token_new, recovery_token)
+     values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
+       'gerant@mon-domaine.fr', extensions.crypt('mot-de-passe-solide', extensions.gen_salt('bf')), now(),
+       '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '')
+     returning id, email
+   )
+   insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+   select u.id::text, u.id, jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
+     'email', now(), now(), now() from u;
+   ```
+
 4. Donnez-lui les droits de gérant : **SQL Editor**, en remplaçant l’e-mail :
 
    ```sql
@@ -78,7 +94,7 @@ marqués **(à noter)**. Ne les envoyez jamais par e-mail ni dans une conversati
    connecteur) :
 
    ```sql
-   update auth.users set encrypted_password = crypt('nouveau-mot-de-passe', gen_salt('bf'))
+   update auth.users set encrypted_password = extensions.crypt('nouveau-mot-de-passe', extensions.gen_salt('bf'))
    where email = 'gerant@mon-domaine.fr';
    ```
 

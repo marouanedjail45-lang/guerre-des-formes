@@ -1,23 +1,25 @@
 ---
 import Legal from '../layouts/Legal.astro';
 import { BUSINESS } from '../lib/seo';
+import { contact } from '../lib/contact';
 ---
 
 <Legal title="Mentions légales" description="Mentions légales du site de La Fabrique, coffee shop à Saint-Étienne.">
   <h2>Éditeur du site</h2>
   <p>
-    La Fabrique, [forme juridique à compléter] au capital de [à compléter] €<br />
-    {BUSINESS.streetAddress}, {BUSINESS.postalCode} {BUSINESS.addressLocality}, France<br />
-    SIRET : [à compléter] · RCS : [à compléter]<br />
-    N° de TVA intracommunautaire : [à compléter]
+    La Fabrique des Délices, société par actions simplifiée (SAS)<br />
+    Siège : {BUSINESS.streetAddress}, {BUSINESS.postalCode} {BUSINESS.addressLocality}, France<br />
+    SIRET : 999 608 268 00010 · RCS Saint-Étienne 999 608 268<br />
+    N° de TVA intracommunautaire : FR73 999 608 268
   </p>
-  <p>Directeur ou directrice de la publication : [à compléter]</p>
-  <p>Contact : [à compléter]</p>
+  <p>Directeur de la publication : Marouane Djail, président.</p>
+  <p>Contact : {contact.phone ? <a href={contact.phone.href}>{contact.phone.label}</a> : 'à l’adresse ci-dessus'}{contact.email && <>, <a href={contact.email.href}>{contact.email.label}</a></>}</p>
 
   <h2>Hébergement</h2>
   <p>
-    Site hébergé par Netlify, Inc., San Francisco, États-Unis (adresse postale : [à compléter]) — netlify.com.<br />
-    Données de réservation hébergées par Supabase, Inc. (région : [à compléter]).
+    Site hébergé par Netlify, Inc., 101 2nd Street, San Francisco, CA 94105, États-Unis — netlify.com,
+    support@netlify.com.<br />
+    Données de réservation hébergées par Supabase, Inc., dans l’Union européenne (région Paris, eu-west-3).
   </p>
 
   <h2>Propriété intellectuelle</h2>

@@ -74,8 +74,13 @@ describe('pages légales', () => {
     expect(p).toContain('12 mois');
     expect(p).toMatch(/aucun cookie/i);
   });
-  it('mentions légales avec champs à compléter', () => {
-    expect(read('mentions-legales/index.html')).toContain('[à compléter]');
+  it('mentions légales complètes : société, SIRET, RCS, TVA, éditeur, hébergeur, sans champ à compléter', () => {
+    const m = read('mentions-legales/index.html');
+    for (const t of ['La Fabrique des Délices', 'SAS', '999 608 268 00010', 'RCS Saint-Étienne', 'FR73 999 608 268', 'Marouane Djail', 'Netlify, Inc., 101 2nd Street', 'tel:+33783021936']) {
+      expect(m, t).toContain(t);
+    }
+    expect(m).not.toContain('[à compléter]');
+    expect(read('confidentialite/index.html')).not.toContain('[à compléter]');
   });
 });
 
@@ -105,7 +110,7 @@ describe('réservation sans configuration Supabase (build par défaut)', () => {
   it('affiche l’invitation à venir / appeler, pas de formulaire cassé', () => {
     expect(resa).toContain('Réserver une table');
     expect(resa).toContain('La réservation en ligne arrive très bientôt');
-    expect(resa).toContain('15 rue Honoré de Balzac');
+    expect(resa).toContain('href="tel:+33783021936"'); // téléphone renseigné : on invite à appeler
     expect(resa).not.toContain('data-resa');
     expect(resa).not.toContain('name="email"');
   });
