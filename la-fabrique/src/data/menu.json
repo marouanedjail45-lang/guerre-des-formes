@@ -1,0 +1,429 @@
+[
+  {
+    "category": "boissons",
+    "name": "Sakura Spritz",
+    "description": "Pétales de cerisier, bulles fines et citron vert, sans alcool.",
+    "price_cents": 650,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": true,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "boissons",
+    "name": "Yuzu Mojito",
+    "description": "Yuzu acidulé, menthe fraîche et eau pétillante.",
+    "price_cents": 650,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": true,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "boissons",
+    "name": "Pêche Basilic",
+    "description": "Pêche juteuse relevée d’une feuille de basilic.",
+    "price_cents": 650,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": true,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "boissons",
+    "name": "Fruits Rouges Gingembre",
+    "description": "Fruits rouges mixés, un trait de gingembre frais.",
+    "price_cents": 650,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": true,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "boissons",
+    "name": "Latte Caramel Beurre Salé",
+    "description": "Espresso, lait mousseux et caramel au beurre salé.",
+    "price_cents": 550,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": true,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "boissons",
+    "name": "Matcha Latte",
+    "description": "Matcha onctueux et lait chaud ou glacé.",
+    "price_cents": 550,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": true,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "boissons",
+    "name": "Mocha Noisette",
+    "description": "Espresso, chocolat et noisette, crémeux à souhait.",
+    "price_cents": 550,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": true,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "boissons",
+    "name": "Chaï Latte",
+    "description": "Thé noir épicé à la cannelle et au lait mousseux.",
+    "price_cents": 550,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": true,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "boissons",
+    "name": "Expresso",
+    "description": "Un petit noir bien serré.",
+    "price_cents": 200,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": true,
+    "homemade": false
+  },
+  {
+    "category": "boissons",
+    "name": "Allongé",
+    "description": "Un expresso allongé d’eau chaude.",
+    "price_cents": 220,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": true,
+    "homemade": false
+  },
+  {
+    "category": "boissons",
+    "name": "Cappuccino",
+    "description": "Expresso, lait chaud et mousse de lait.",
+    "price_cents": 380,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": true,
+    "homemade": false
+  },
+  {
+    "category": "boissons",
+    "name": "Chocolat chaud",
+    "description": "Un chocolat chaud réconfortant.",
+    "price_cents": 400,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": true,
+    "homemade": false
+  },
+  {
+    "category": "boissons",
+    "name": "Thé",
+    "description": "Thé au choix, servi en théière.",
+    "price_cents": 350,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": true,
+    "homemade": false
+  },
+  {
+    "category": "boissons",
+    "name": "Jus de fruits",
+    "description": "Jus de fruits, selon l’arrivage.",
+    "price_cents": 350,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": true,
+    "homemade": false
+  },
+  {
+    "category": "boissons",
+    "name": "Soda",
+    "description": "Soda au choix, bien frais.",
+    "price_cents": 350,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": true,
+    "homemade": false
+  },
+  {
+    "category": "boissons",
+    "name": "Eau plate ou gazeuse 50 cl",
+    "description": "Eau plate ou gazeuse, bouteille de 50 cl.",
+    "price_cents": 300,
+    "moments": [
+      "brunch",
+      "coffee",
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": true,
+    "homemade": false
+  },
+  {
+    "category": "sucre",
+    "name": "Pancakes Sakura Fraise & Chantilly",
+    "description": "Pancakes japonais ultra moelleux, fraises et chantilly.",
+    "price_cents": 1150,
+    "moments": [
+      "brunch",
+      "coffee"
+    ],
+    "signature": true,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "sucre",
+    "name": "Pancakes Caramel Beurre Salé & Banane",
+    "description": "Pancakes japonais fluffy, banane et caramel beurre salé.",
+    "price_cents": 1200,
+    "moments": [
+      "brunch",
+      "coffee"
+    ],
+    "signature": true,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "sucre",
+    "name": "Pancakes Matcha & Fruits Rouges",
+    "description": "Pancakes japonais fluffy, crème matcha et fruits rouges.",
+    "price_cents": 1250,
+    "moments": [
+      "brunch",
+      "coffee"
+    ],
+    "signature": true,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "sucre",
+    "name": "Korean Toast Original Œuf & Fromage",
+    "description": "Toast coréen croustillant, œuf et fromage fondant.",
+    "price_cents": 950,
+    "moments": [
+      "brunch",
+      "coffee"
+    ],
+    "signature": true,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "sucre",
+    "name": "Korean Toast Crème Brûlée",
+    "description": "Toast coréen garni de crème brûlée caramélisée.",
+    "price_cents": 950,
+    "moments": [
+      "brunch",
+      "coffee"
+    ],
+    "signature": true,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "sucre",
+    "name": "Korean Toast Nutella Banane",
+    "description": "Toast coréen tendre, Nutella et banane.",
+    "price_cents": 950,
+    "moments": [
+      "brunch",
+      "coffee"
+    ],
+    "signature": true,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "entrees",
+    "name": "Corn dog",
+    "description": "Saucisse en croûte de maïs dorée, servie avec sa sauce.",
+    "price_cents": 700,
+    "moments": [
+      "brunch",
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": false,
+    "homemade": true
+  },
+  {
+    "category": "entrees",
+    "name": "Salade César",
+    "description": "Salade croquante, poulet, parmesan, croûtons et sauce César.",
+    "price_cents": 850,
+    "moments": [
+      "brunch",
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": false,
+    "homemade": true
+  },
+  {
+    "category": "entrees",
+    "name": "Velouté du chef, légume du jour",
+    "description": "Le velouté du jour, préparé avec le légume de saison.",
+    "price_cents": 650,
+    "moments": [
+      "brunch",
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "plats",
+    "name": "Salade César (plat)",
+    "description": "Notre salade César en portion repas.",
+    "price_cents": 1400,
+    "moments": [
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": false,
+    "homemade": true
+  },
+  {
+    "category": "plats",
+    "name": "Tagliatelles au poulet",
+    "description": "Tagliatelles, poulet et sauce onctueuse.",
+    "price_cents": 1500,
+    "moments": [
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": false,
+    "homemade": true
+  },
+  {
+    "category": "plats",
+    "name": "Tagliatelles bolognaise",
+    "description": "Tagliatelles et sauce bolognaise mijotée.",
+    "price_cents": 1400,
+    "moments": [
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": false,
+    "homemade": true
+  },
+  {
+    "category": "plats",
+    "name": "Bœuf bourguignon",
+    "description": "Bœuf mijoté longuement au vin rouge.",
+    "price_cents": 1850,
+    "moments": [
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": false,
+    "homemade": true
+  },
+  {
+    "category": "plats",
+    "name": "Risotto et son poulet pané, sauce au poivre",
+    "description": "Risotto crémeux, poulet pané croustillant, sauce au poivre.",
+    "price_cents": 1700,
+    "moments": [
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": false,
+    "homemade": true
+  },
+  {
+    "category": "desserts",
+    "name": "Tiramisu maison",
+    "description": "Le classique italien, crémeux et café.",
+    "price_cents": 650,
+    "moments": [
+      "coffee",
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": true,
+    "homemade": true
+  },
+  {
+    "category": "desserts",
+    "name": "Île flottante maison",
+    "description": "Blancs en neige sur crème anglaise et caramel.",
+    "price_cents": 600,
+    "moments": [
+      "coffee",
+      "soir"
+    ],
+    "signature": false,
+    "vegetarian": true,
+    "homemade": true
+  }
+]
