@@ -1,0 +1,170 @@
+---
+import { weekHours, fmtRange } from '../lib/hours';
+import { LABELS } from '../lib/schedule';
+import { BUSINESS } from '../lib/seo';
+import { contact } from '../lib/contact';
+
+const jours = weekHours();
+const { latitude: lat, longitude: lon } = BUSINESS;
+const bbox = [lon - 0.006, lat - 0.003, lon + 0.006, lat + 0.003].map((n) => n.toFixed(4)).join('%2C');
+const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lon}`;
+const itineraire = `https://www.openstreetmap.org/directions?to=${lat}%2C${lon}`;
+const contacts = [contact.phone, contact.instagram, contact.email].filter((c) => c !== null);
+---
+
+<section id="infos" class="infos" aria-labelledby="infos-titre">
+  <div class="wrap">
+    <h2 id="infos-titre">Infos pratiques</h2>
+    <div class="infos__grille">
+      <div class="infos__bloc">
+        <h3>Horaires</h3>
+        <table class="horaires">
+          <caption class="visually-hidden">Horaires d’ouverture de la semaine</caption>
+          <tbody>
+            {
+              jours.map((j) => (
+                <tr class:list={[!j.windows.length && 'horaires__ferme']}>
+                  <th scope="row">{j.day}</th>
+                  <td>
+                    {j.windows.length
+                      ? j.windows.map((w) => (
+                          <span class="horaires__service">
+                            <span>{LABELS[w.service]}</span> <span class="horaires__h">{fmtRange(w.open, w.close)}</span>
+                          </span>
+                        ))
+                      : 'Fermé'}
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="infos__bloc infos__lieu">
+        <h3>Adresse</h3>
+        <address>
+          {BUSINESS.streetAddress}<br />
+          {BUSINESS.postalCode} {BUSINESS.addressLocality}
+        </address>
+        <a class="btn btn--creme infos__itineraire" href={itineraire} target="_blank" rel="noopener">Itinéraire</a>
+        {
+          contacts.length > 0 && (
+            <ul class="infos__contacts" role="list">
+              {contact.phone && (
+                <li>
+                  Téléphone : <a href={contact.phone.href}>{contact.phone.label}</a>
+                </li>
+              )}
+              {contact.instagram && (
+                <li>
+                  Instagram : <a href={contact.instagram.href} rel="noopener">{contact.instagram.label}</a>
+                </li>
+              )}
+              {contact.email && (
+                <li>
+                  E-mail : <a href={contact.email.href}>{contact.email.label}</a>
+                </li>
+              )}
+            </ul>
+          )
+        }
+        <div class="infos__carte">
+          <iframe
+            src={mapSrc}
+            title="Plan OpenStreetMap : La Fabrique, 15 rue Honoré de Balzac à Saint-Étienne"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .infos {
+    padding-block: clamp(3.5rem, 8vw, 6rem);
+    background: var(--papier);
+    border-top: var(--trait) solid var(--encre);
+  }
+  .infos__grille {
+    display: grid;
+    gap: 2.5rem;
+    margin-top: clamp(1.75rem, 4vw, 2.75rem);
+  }
+  @media (min-width: 860px) {
+    .infos__grille {
+      grid-template-columns: 1fr 1.15fr;
+      gap: 4rem;
+    }
+  }
+  .infos__bloc {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+  }
+  .infos h3 {
+    font-size: var(--t-md);
+  }
+
+  .horaires {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .horaires th,
+  .horaires td {
+    padding: 0.6rem 0;
+    border-bottom: 2px dotted color-mix(in srgb, var(--encre) 30%, transparent);
+    vertical-align: top;
+    text-align: left;
+  }
+  .horaires th {
+    padding-right: 1rem;
+    font-weight: 800;
+    width: 7.5rem;
+  }
+  .horaires__service {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .horaires__h {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .horaires__ferme {
+    color: var(--encre-douce);
+  }
+
+  address {
+    font-style: normal;
+    font-size: var(--t-md);
+    font-weight: 700;
+  }
+  .infos__itineraire {
+    justify-self: start;
+  }
+  .infos__contacts {
+    display: grid;
+    gap: 0.3rem;
+    padding: 0;
+    list-style: none;
+    font-weight: 700;
+  }
+  .infos__carte {
+    margin-top: 0.5rem;
+    border: var(--trait) solid var(--encre);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: var(--ombre-sticker);
+    aspect-ratio: 4 / 3;
+    background: var(--ciel);
+  }
+  .infos__carte iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+</style>

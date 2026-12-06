@@ -1,0 +1,11 @@
+# Configuration Supabase CLI (minimale) : seules les fonctions edge sont réglées ici.
+# `reserve` et `cancel` sont appelées depuis le site public avec la clé anon : pas de JWT
+# utilisateur à vérifier (la protection vient de la validation, de la limite de fréquence
+# et des fonctions SQL). Voir LANCEMENT.md pour le déploiement.
+project_id = "la-fabrique"
+
+[functions.reserve]
+verify_jwt = false
+
+[functions.cancel]
+verify_jwt = false

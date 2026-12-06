@@ -1,0 +1,86 @@
+---
+// Six emplacements photo. Pour mettre une vraie photo : ajouter src="/photos/…" à la ligne voulue.
+import Visuel, { type VisuelKind, type Garniture } from './Visuel.astro';
+
+const TUILES: { kind: VisuelKind; garniture?: Garniture; fond: 'sakura' | 'ciel' | 'calico' | 'creme'; legende: string; src?: string }[] = [
+  { kind: 'salle', fond: 'creme', legende: 'La salle, côté fenêtre' },
+  { kind: 'pancakes', garniture: 'sakura', fond: 'sakura', legende: 'Sakura fraise & chantilly' },
+  { kind: 'latte', fond: 'ciel', legende: 'Latte caramel beurre salé' },
+  { kind: 'mocktail', fond: 'calico', legende: 'Sakura Spritz' },
+  { kind: 'toast', fond: 'ciel', legende: 'Korean toast œuf & fromage' },
+  { kind: 'pancakes', garniture: 'matcha', fond: 'creme', legende: 'Matcha & fruits rouges' },
+];
+---
+
+<section id="galerie" class="galerie" aria-labelledby="galerie-titre">
+  <div class="wrap">
+    <h2 id="galerie-titre">Un coup d’œil</h2>
+    <p class="galerie__intro">La salle et ce qui sort de la cuisine.</p>
+    <div class="galerie__grille">
+      {
+        TUILES.map((t, i) => (
+          <figure class:list={['tuile', i === 0 && 'tuile--grande']}>
+            <Visuel kind={t.kind} garniture={t.garniture} fond={t.fond} src={t.src} alt={`Illustration : ${t.legende}`} />
+            <figcaption>{t.legende}</figcaption>
+          </figure>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .galerie {
+    padding-block: clamp(3.5rem, 8vw, 6.5rem);
+  }
+  .galerie__intro {
+    margin-top: 0.6rem;
+    font-size: var(--t-md);
+  }
+  .galerie__grille {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: clamp(0.75rem, 2vw, 1.25rem);
+    margin-top: clamp(1.75rem, 4vw, 2.75rem);
+  }
+  @media (min-width: 820px) {
+    .galerie__grille {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .tuile--grande {
+      grid-column: span 2;
+      grid-row: span 2;
+    }
+    .tuile.tuile--grande {
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .tuile--grande :global(.visuel) {
+      aspect-ratio: auto;
+      height: 100%;
+    }
+  }
+  @media (max-width: 819.98px) {
+    .tuile--grande,
+    .tuile:last-child {
+      grid-column: span 2;
+    }
+    .tuile:last-child :global(.visuel) {
+      aspect-ratio: 2 / 1;
+    }
+  }
+  .tuile {
+    display: grid;
+    grid-template-rows: auto 1fr; /* à hauteur inégale, c'est la légende qui s'allonge */
+    border: var(--trait) solid var(--encre);
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--papier);
+  }
+  .tuile figcaption {
+    padding: 0.45rem 0.8rem 0.5rem;
+    border-top: var(--trait-fin) solid var(--encre);
+    font-size: 0.85rem;
+    font-weight: 800;
+    line-height: 1.35;
+  }
+</style>

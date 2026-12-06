@@ -1,0 +1,38 @@
+# Netlify : à placer dans le dossier de base du site. Le dépôt contient d'autres projets :
+# dans Netlify, régler « Base directory » sur `la-fabrique` (Site configuration > Build & deploy).
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Pages sensibles : jamais dans un cadre, aucun référent (le lien d'annulation contient un jeton),
+# et une politique de contenu stricte : scripts et styles du site uniquement, appels réseau
+# vers Supabase seulement. 'unsafe-inline' pour les styles : Astro et l'espace gérant posent
+# des attributs style (variables CSS, barres de remplissage). Les scripts restent sans inline.
+[[headers]]
+  for = "/gerant"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+
+[[headers]]
+  for = "/gerant/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+
+[[headers]]
+  for = "/annulation"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/annulation/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"

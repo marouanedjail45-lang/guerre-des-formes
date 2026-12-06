@@ -1,0 +1,150 @@
+---
+import Chat from './Chat.astro';
+---
+
+<header class="site-header">
+  <div class="wrap site-header__inner">
+    <a class="brand" href="/" aria-label="La Fabrique, accueil">
+      <Chat pose="face" size={44} />
+      <span class="brand__name">La Fabrique</span>
+    </a>
+    <nav class="site-nav" aria-label="Navigation principale">
+      <ul>
+        <li><a href="/#carte">Carte</a></li>
+        <li><a href="/#infos">Horaires</a></li>
+        <li class="site-nav__cta"><a class="btn" href="/#reserver">Réserver</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<!-- Mobile : le bouton Réserver reste toujours à portée de pouce, le chat posé sur la barre. -->
+<div class="mobile-cta" data-mobile-cta>
+  <Chat pose="peek" size={92} class="mobile-cta__chat" />
+  <a class="btn mobile-cta__btn" href="/#reserver">Réserver <span aria-hidden="true">🐾</span></a>
+</div>
+
+<script>
+  // Masque la barre quand le formulaire de réservation est à l'écran (doublon inutile).
+  const bar = document.querySelector<HTMLElement>('[data-mobile-cta]');
+  const target = document.getElementById('reserver');
+  if (bar && target && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      bar.classList.toggle('is-hidden', entry.isIntersecting);
+    }).observe(target);
+  }
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--creme) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: var(--trait) solid var(--encre);
+  }
+  .site-header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: var(--header-h);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    text-decoration: none;
+  }
+  .brand__name {
+    font-family: var(--font-titre);
+    font-size: 1.35rem;
+    line-height: 1;
+    padding-top: 0.1em;
+    white-space: nowrap;
+  }
+  .brand :global(.chat) {
+    transition: transform 200ms ease;
+  }
+  .brand:hover :global(.chat) {
+    transform: rotate(-8deg);
+  }
+
+  .site-nav ul {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.9rem, 2.5vw, 1.75rem);
+    padding: 0;
+    list-style: none;
+  }
+  .site-nav a:not(.btn) {
+    font-weight: 800;
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    transition: text-decoration-color 150ms ease;
+  }
+  .site-nav a:not(.btn):hover {
+    text-decoration-color: var(--sakura-fonce);
+  }
+
+  .mobile-cta {
+    display: none;
+  }
+
+  @media (max-width: 719.98px) {
+    .brand__name {
+      font-size: 1.15rem;
+    }
+    .brand :global(.chat) {
+      --chat-w: 36px !important;
+    }
+    .site-nav__cta {
+      display: none;
+    }
+
+    .mobile-cta {
+      display: block;
+      position: fixed;
+      inset: auto 0 0 0;
+      z-index: 60;
+      padding: 0.75rem var(--gutter) calc(0.75rem + env(safe-area-inset-bottom));
+      background: var(--creme);
+      border-top: var(--trait) solid var(--encre);
+      transition: transform 250ms ease, visibility 0s;
+    }
+    /* visibility:hidden retire aussi le lien de l'ordre de tabulation et des lecteurs d'écran,
+       une fois la glissade terminée. */
+    .mobile-cta.is-hidden {
+      transform: translateY(calc(100% + 4rem));
+      visibility: hidden;
+      transition: transform 250ms ease, visibility 0s 250ms;
+    }
+    .mobile-cta__btn {
+      width: 100%;
+      min-height: 3.1rem;
+      font-size: 1.1rem;
+    }
+    .mobile-cta :global(.mobile-cta__chat) {
+      position: absolute;
+      right: calc(var(--gutter) + 0.5rem);
+      bottom: 100%;
+      transform: translateY(calc(2.6% + var(--trait) / 2));
+      pointer-events: none;
+    }
+
+    @media (max-width: 359.98px) {
+      .brand__name {
+        font-size: 1rem;
+      }
+      .site-nav ul {
+        gap: 0.7rem;
+      }
+    }
+
+    :global(body) {
+      padding-bottom: calc(var(--mobile-bar-h) + env(safe-area-inset-bottom));
+    }
+  }
+</style>

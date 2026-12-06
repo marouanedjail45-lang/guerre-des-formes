@@ -1,0 +1,62 @@
+---
+import '@fontsource/mochiy-pop-one/latin-400.css';
+import '@fontsource-variable/nunito/wght.css';
+import '../styles/global.css';
+import { restaurantJsonLd, SITE_URL } from '../lib/seo';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Page à ne pas indexer (espace gérant, annulation…). */
+  noindex?: boolean;
+}
+
+const {
+  title = 'La Fabrique · Pancakes japonais & fait maison · Saint-Étienne',
+  description = 'Coffee shop cosy à Saint-Étienne : pancakes japonais soufflés cuits à la commande, brunch le week-end, boissons et douceurs faits maison. Réservation en ligne.',
+  noindex = false,
+} = Astro.props;
+
+const site = Astro.site?.href.replace(/\/$/, '') ?? SITE_URL;
+const canonical = new URL(Astro.url.pathname, `${site}/`).href;
+const ogImage = `${site}/og.jpg`;
+const jsonLd = JSON.stringify(restaurantJsonLd()).replace(/</g, '\\u003c');
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="theme-color" content="#FFF8EE" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="La Fabrique" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Le chat de La Fabrique qui dépasse d'un rebord, sous les cerisiers en fleurs" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script type="application/ld+json" set:html={jsonLd} />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+    <slot name="header" />
+    <main id="contenu">
+      <slot />
+    </main>
+    <slot name="footer" />
+  </body>
+</html>

@@ -1,0 +1,134 @@
+---
+// Annulation par le lien reçu par e-mail : /annulation?t=<jeton>. Étape de confirmation, puis appel
+// à la fonction `cancel`. Page non indexée ; le jeton est lu dans le navigateur (site statique).
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Chat from '../components/Chat.astro';
+import { contact } from '../lib/contact';
+import { BUSINESS } from '../lib/seo';
+import { supabaseConfig } from '../lib/supabase';
+
+const enLigne = supabaseConfig() !== null;
+const adresse = `${BUSINESS.streetAddress}, ${BUSINESS.addressLocality}`;
+---
+
+<Base title="Annuler ma réservation · La Fabrique" description="Annulation d’une réservation à La Fabrique." noindex>
+  <Header slot="header" />
+  <div class="annul wrap">
+    <div class="annul__carte" data-annul data-en-ligne={enLigne ? 'oui' : 'non'}>
+      <Chat pose="peek" size={110} class="annul__chat" />
+
+      <div data-etat="confirmer" hidden>
+        <h1>Annuler ma réservation ?</h1>
+        <p>La table sera libérée pour quelqu’un d’autre. Vous recevrez un e-mail de confirmation.</p>
+        <p class="annul__erreur" data-erreur role="alert" hidden></p>
+        <div class="annul__actions">
+          <button type="button" class="btn" data-annuler>Oui, annuler ma réservation</button>
+          <a class="btn btn--creme" href="/">Non, je la garde</a>
+        </div>
+      </div>
+
+      <div data-etat="annulee" hidden>
+        <Chat pose="face" size={72} />
+        <h1 tabindex="-1">C’est annulé</h1>
+        <p>Merci de nous avoir prévenus. L’e-mail de confirmation est en route. À bientôt pour un pancake !</p>
+        <a class="btn btn--creme" href="/">Retour à l’accueil</a>
+      </div>
+
+      <div data-etat="deja" hidden>
+        <h1 tabindex="-1">Cette réservation est déjà annulée</h1>
+        <p>Rien d’autre à faire de votre côté.</p>
+        <a class="btn btn--creme" href="/#reserver">Réserver une autre table</a>
+      </div>
+
+      <div data-etat="invalide" hidden>
+        <h1 tabindex="-1">Ce lien d’annulation ne fonctionne pas</h1>
+        <p>Vérifiez que vous avez ouvert le lien complet reçu par e-mail.</p>
+        {
+          contact.phone ? (
+            <p>
+              Besoin d’aide ? Appelez-nous au <a href={contact.phone.href}>{contact.phone.label}</a>.
+            </p>
+          ) : (
+            <p>Besoin d’aide ? Passez nous voir au {adresse}.</p>
+          )
+        }
+        <a class="btn btn--creme" href="/">Retour à l’accueil</a>
+      </div>
+
+      <div data-etat="indisponible" hidden>
+        <h1>L’annulation en ligne n’est pas encore disponible</h1>
+        {
+          contact.phone ? (
+            <p>
+              Appelez-nous au <a href={contact.phone.href}>{contact.phone.label}</a>, on s’en occupe.
+            </p>
+          ) : (
+            <p>Passez nous voir au {adresse}, on s’en occupe.</p>
+          )
+        }
+      </div>
+
+      <noscript>
+        <h1>Annuler ma réservation</h1>
+        <p>Pour annuler en ligne, activez JavaScript dans votre navigateur.</p>
+      </noscript>
+    </div>
+  </div>
+  <Footer slot="footer" />
+</Base>
+
+<script>
+  import { initAnnulation } from '../scripts/annulation';
+  const root = document.querySelector<HTMLElement>('[data-annul]');
+  if (root) initAnnulation(root);
+</script>
+
+<style>
+  .annul {
+    max-width: 40rem;
+    padding-block: clamp(6.5rem, 14vw, 8rem) clamp(3rem, 8vw, 5rem);
+  }
+  .annul__carte {
+    position: relative;
+    padding: clamp(1.5rem, 5vw, 2.5rem);
+    background: var(--papier);
+    border: var(--trait) solid var(--encre);
+    border-radius: 22px;
+    box-shadow: 5px 6px 0 var(--encre);
+  }
+  .annul__carte :global(.annul__chat) {
+    position: absolute;
+    bottom: 100%;
+    right: clamp(1.25rem, 5vw, 2.5rem);
+    transform: translateY(calc(2.6% + var(--trait) / 2));
+    pointer-events: none;
+  }
+  [data-etat] {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+  }
+  .annul h1 {
+    font-size: var(--t-xl);
+  }
+  .annul h1:focus {
+    outline: none;
+  }
+  .annul__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    margin-top: 0.5rem;
+  }
+  .annul__erreur {
+    padding: 0.75rem 1rem;
+    border: var(--trait-fin) solid var(--encre);
+    border-left-width: 8px;
+    border-left-color: var(--sakura-fonce);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--sakura) 35%, var(--papier));
+    font-weight: 700;
+  }
+</style>

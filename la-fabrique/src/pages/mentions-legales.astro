@@ -1,0 +1,34 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { BUSINESS } from '../lib/seo';
+---
+
+<Legal title="Mentions légales" description="Mentions légales du site de La Fabrique, coffee shop à Saint-Étienne.">
+  <h2>Éditeur du site</h2>
+  <p>
+    La Fabrique, [forme juridique à compléter] au capital de [à compléter] €<br />
+    {BUSINESS.streetAddress}, {BUSINESS.postalCode} {BUSINESS.addressLocality}, France<br />
+    SIRET : [à compléter] · RCS : [à compléter]<br />
+    N° de TVA intracommunautaire : [à compléter]
+  </p>
+  <p>Directeur ou directrice de la publication : [à compléter]</p>
+  <p>Contact : [à compléter]</p>
+
+  <h2>Hébergement</h2>
+  <p>
+    Site hébergé par Netlify, Inc., San Francisco, États-Unis (adresse postale : [à compléter]) — netlify.com.<br />
+    Données de réservation hébergées par Supabase, Inc. (région : [à compléter]).
+  </p>
+
+  <h2>Propriété intellectuelle</h2>
+  <p>
+    Le logo, la mascotte, les textes et les illustrations de ce site appartiennent à La Fabrique. Toute reproduction
+    sans autorisation est interdite.
+  </p>
+
+  <h2>Carte</h2>
+  <p>Plan © les contributeurs d’OpenStreetMap, sous licence ODbL.</p>
+
+  <h2>Données personnelles</h2>
+  <p>Voir notre <a href="/confidentialite">politique de confidentialité</a>.</p>
+</Legal>

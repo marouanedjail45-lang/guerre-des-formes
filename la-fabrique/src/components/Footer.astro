@@ -1,0 +1,64 @@
+---
+import { BUSINESS } from '../lib/seo';
+import { contact } from '../lib/contact';
+---
+
+<footer class="pied">
+  <div class="wrap pied__inner">
+    <div>
+      <p class="pied__nom">La Fabrique</p>
+      <p>{BUSINESS.streetAddress}, {BUSINESS.postalCode} {BUSINESS.addressLocality}</p>
+      {
+        contact.instagram && (
+          <p>
+            <a href={contact.instagram.href} rel="noopener">Instagram {contact.instagram.label}</a>
+          </p>
+        )
+      }
+    </div>
+    <nav aria-label="Informations légales">
+      <ul role="list">
+        <li><a href="/mentions-legales">Mentions légales</a></li>
+        <li><a href="/confidentialite">Confidentialité</a></li>
+        <li><a class="pied__gerant" href="/gerant" rel="nofollow">Espace gérant</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+<style>
+  .pied {
+    padding-block: 2.5rem 3rem;
+    background: var(--encre);
+    color: var(--creme);
+    font-size: var(--t-sm);
+  }
+  .pied__inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: 1.5rem 3rem;
+  }
+  .pied__nom {
+    font-family: var(--font-titre);
+    font-size: 1.3rem;
+    margin-bottom: 0.25rem;
+  }
+  .pied ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    padding: 0;
+    list-style: none;
+  }
+  .pied a {
+    text-decoration-color: var(--sakura);
+  }
+  .pied :focus-visible {
+    outline-color: var(--sakura);
+  }
+  .pied__gerant {
+    opacity: 0.7;
+  }
+</style>
