@@ -1,14 +1,11 @@
-// Client Supabase du navigateur, partagé par la carte, la réservation et l'espace gérant.
+// Client Supabase du navigateur (espace gérant). La carte et la réservation passent par
+// des appels REST directs (voir supabase-config.ts) pour ne pas charger supabase-js.
 // Sans PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_ANON_KEY (build local, aperçu), renvoie null :
 // le site reste entièrement statique.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { supabaseConfig } from './supabase-config';
 
-/** Configuration publique (inlinée au build), ou null si absente. */
-export function supabaseConfig(): { url: string; anonKey: string } | null {
-  const url = import.meta.env.PUBLIC_SUPABASE_URL;
-  const anonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
-  return url && anonKey ? { url: url.replace(/\/$/, ''), anonKey } : null;
-}
+export { supabaseConfig };
 
 let client: SupabaseClient | null | undefined;
 

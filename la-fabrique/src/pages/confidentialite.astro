@@ -1,6 +1,7 @@
 ---
 import Legal from '../layouts/Legal.astro';
 import { BUSINESS } from '../lib/seo';
+import { contact } from '../lib/contact';
 ---
 
 <Legal
@@ -14,7 +15,8 @@ import { BUSINESS } from '../lib/seo';
 
   <h2>Responsable du traitement</h2>
   <p>
-    La Fabrique, {BUSINESS.streetAddress}, {BUSINESS.postalCode} {BUSINESS.addressLocality}. Contact : [à compléter]
+    La Fabrique des Délices (SAS), {BUSINESS.streetAddress}, {BUSINESS.postalCode} {BUSINESS.addressLocality}.
+    Contact : {contact.phone ? <a href={contact.phone.href}>{contact.phone.label}</a> : 'par courrier à cette adresse'}.
   </p>
 
   <h2>Ce que nous collectons</h2>
@@ -44,9 +46,10 @@ import { BUSINESS } from '../lib/seo';
 
   <h2>Vos droits</h2>
   <p>
-    Vous pouvez demander à consulter, corriger ou effacer vos données, ou vous opposer à leur traitement, en écrivant à
-    [à compléter]. Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL (cnil.fr).
+    Vous pouvez demander à consulter, corriger ou effacer vos données, ou vous opposer à leur traitement :
+    {contact.email ? <>par e-mail à <a href={contact.email.href}>{contact.email.label}</a>, </> : ''}{contact.phone ? <>par téléphone au <a href={contact.phone.href}>{contact.phone.label}</a> ou </> : ''}par courrier
+    à La Fabrique des Délices, {BUSINESS.streetAddress}, {BUSINESS.postalCode} {BUSINESS.addressLocality}. Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL (cnil.fr).
   </p>
 
-  <p>Dernière mise à jour : [à compléter]</p>
+  <p>Dernière mise à jour : 6 décembre 2026.</p>
 </Legal>

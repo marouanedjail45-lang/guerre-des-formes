@@ -33,10 +33,15 @@ export async function mockSupabase(
     reserve?: (n: number, body: unknown) => { status: number; body: unknown };
     /** Fermetures exceptionnelles renvoyées à la lecture publique (jour, service). */
     closures?: { day: string; service: 'brunch' | 'soir' | null }[];
+    /** Lignes renvoyées par la lecture publique de la carte. */
+    menu?: unknown[];
   } = {},
 ) {
-  const calls = { availability: 0, reserve: 0, reserveBodies: [] as unknown[], closureUrls: [] as string[] };
-  await page.route('**/rest/v1/menu_items*', (r) => json(r, []));
+  const calls = { availability: 0, reserve: 0, reserveBodies: [] as unknown[], closureUrls: [] as string[], menuUrls: [] as string[] };
+  await page.route('**/rest/v1/menu_items*', (r) => {
+    calls.menuUrls.push(r.request().url());
+    return json(r, opts.menu ?? []);
+  });
   await page.route('**/rest/v1/closures*', (r) => {
     calls.closureUrls.push(r.request().url());
     return json(r, opts.closures ?? []);

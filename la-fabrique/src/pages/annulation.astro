@@ -7,7 +7,7 @@ import Footer from '../components/Footer.astro';
 import Chat from '../components/Chat.astro';
 import { contact } from '../lib/contact';
 import { BUSINESS } from '../lib/seo';
-import { supabaseConfig } from '../lib/supabase';
+import { supabaseConfig } from '../lib/supabase-config';
 
 const enLigne = supabaseConfig() !== null;
 const adresse = `${BUSINESS.streetAddress}, ${BUSINESS.addressLocality}`;

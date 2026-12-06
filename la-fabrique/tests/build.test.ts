@@ -103,7 +103,7 @@ describe('JSON-LD Restaurant', () => {
 
 describe('fichiers publics', () => {
   it('favicon, logos, og, robots et sitemap présents', () => {
-    for (const f of ['favicon.svg', 'logo.png', 'logo.webp', 'og.jpg', 'robots.txt', 'sitemap-index.xml'])
+    for (const f of ['favicon.svg', 'logo.png', 'logo.webp', 'logo-600.webp', 'logo-900.webp', 'og.jpg', 'robots.txt', 'sitemap-index.xml'])
       expect(existsSync(dist(f)), f).toBe(true);
   });
 

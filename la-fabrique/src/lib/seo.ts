@@ -13,9 +13,9 @@ export const BUSINESS = {
   postalCode: '42000',
   addressLocality: 'Saint-Étienne',
   addressCountry: 'FR',
-  // Coordonnées approximatives : à vérifier sur place / OpenStreetMap.
-  latitude: 45.4397,
-  longitude: 4.3872,
+  // Base Adresse Nationale (IGN), correspondance au numéro de rue (score 0,97), 2026-12-06.
+  latitude: 45.44297,
+  longitude: 4.38423,
 };
 
 const DAY_URI = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(

@@ -34,21 +34,23 @@ export function initMenuTabs(root: HTMLElement): void {
 }
 
 export async function refreshMenu(root: HTMLElement): Promise<void> {
-  // Sans configuration, on ne charge même pas le client Supabase (bundle plus léger).
-  if (!import.meta.env.PUBLIC_SUPABASE_URL || !import.meta.env.PUBLIC_SUPABASE_ANON_KEY) return;
+  const url = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
+  const key = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
+  if (!url || !key) return;
   try {
-    const { getSupabase } = await import('../lib/supabase');
-    const supabase = getSupabase();
-    if (!supabase) return;
-    const { data, error } = await supabase
-      .from('menu_items')
-      .select('category, name, description, price_cents, moments, signature, vegetarian, homemade')
-      .eq('visible', true)
-      .order('category')
-      .order('position');
-    if (error) throw error;
-    if (!data?.length) return; // base vide ou pas encore remplie : on garde la carte statique
-    const items = (data as MenuRow[]).map(fromRow);
+    // Lecture REST directe (pas de client supabase-js : 43 Ko de moins sur la page d'accueil).
+    const query = new URLSearchParams({
+      select: 'category,name,description,price_cents,moments,signature,vegetarian,homemade',
+      visible: 'eq.true',
+      order: 'category.asc,position.asc',
+    });
+    const res = await fetch(`${url.replace(/\/$/, '')}/rest/v1/menu_items?${query}`, {
+      headers: { apikey: key, authorization: `Bearer ${key}` },
+    });
+    if (!res.ok) throw new Error(`menu_items : HTTP ${res.status}`);
+    const data = (await res.json()) as MenuRow[];
+    if (!Array.isArray(data) || !data.length) return; // base vide : on garde la carte statique
+    const items = data.map(fromRow);
     for (const panel of root.querySelectorAll<HTMLElement>('[role="tabpanel"]')) {
       panel.innerHTML = renderMenu(items, panel.dataset.moment as Moment);
     }

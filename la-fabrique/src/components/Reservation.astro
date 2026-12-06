@@ -5,7 +5,7 @@
 import Chat from './Chat.astro';
 import { BUSINESS } from '../lib/seo';
 import { contact } from '../lib/contact';
-import { supabaseConfig } from '../lib/supabase';
+import { supabaseConfig } from '../lib/supabase-config';
 
 const MAX_PARTY = 8; // valeur par défaut de settings.max_party ; le script lit la vraie au chargement
 const enLigne = supabaseConfig() !== null;
