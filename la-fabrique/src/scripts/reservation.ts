@@ -1,5 +1,6 @@
 // Formulaire de réservation : couverts, jour (60 jours, lundis fermés), créneaux depuis
 // get_availability, coordonnées, envoi à la fonction `reserve`, carte de confirmation.
+import { scrollBehavior } from '../lib/motion';
 import { bookingClient, type BookingClient, type Slot } from '../lib/booking-client';
 import { parisNow, windowsFor } from '../lib/schedule';
 import { frDate, frDateParts, frParty, frTime } from '../../supabase/functions/_shared/format.ts';
@@ -89,7 +90,7 @@ export function initReservation(form: HTMLFormElement, client: BookingClient | n
     if (!label) return;
     const left = label.offsetLeft - track.offsetLeft - 8;
     if (left < track.scrollLeft || left + label.offsetWidth > track.scrollLeft + track.clientWidth) {
-      track.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+      track.scrollTo({ left: Math.max(0, left), behavior: scrollBehavior() });
     }
   };
   const selectDay = (day: string, auto = false) => {
@@ -105,7 +106,7 @@ export function initReservation(form: HTMLFormElement, client: BookingClient | n
     const t = e.target as HTMLInputElement;
     if (t.name === 'day') selectDay(t.value);
   });
-  const page = (dir: 1 | -1) => track.scrollBy({ left: dir * track.clientWidth * 0.8, behavior: 'smooth' });
+  const page = (dir: 1 | -1) => track.scrollBy({ left: dir * track.clientWidth * 0.8, behavior: scrollBehavior() });
   q<HTMLButtonElement>('[data-jours-prec]').addEventListener('click', () => page(-1));
   q<HTMLButtonElement>('[data-jours-suiv]').addEventListener('click', () => page(1));
 
@@ -201,7 +202,7 @@ export function initReservation(form: HTMLFormElement, client: BookingClient | n
   const focusField = (field: ReserveField | undefined) => {
     if (field === 'day' || field === 'slot') {
       const target = field === 'day' ? track : slotsBox;
-      target.closest('fieldset')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      target.closest('fieldset')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
       target.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus({ preventScroll: true });
       return;
     }
@@ -250,7 +251,7 @@ export function initReservation(form: HTMLFormElement, client: BookingClient | n
 
     if (!res.ok) {
       showError(res.message);
-      errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      errorBox.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
       // Conflit (complet, délai…) : les places ont pu bouger, on recharge les créneaux.
       if (res.status === 409) void loadSlots();
       return;
@@ -262,7 +263,7 @@ export function initReservation(form: HTMLFormElement, client: BookingClient | n
     q<HTMLElement>('[data-r-email]').textContent = input.email;
     form.hidden = true;
     success.hidden = false;
-    success.closest('.resa__carte')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    success.closest('.resa__carte')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
     q<HTMLElement>('[data-succes-titre]').focus({ preventScroll: true });
   });
 
@@ -274,7 +275,7 @@ export function initReservation(form: HTMLFormElement, client: BookingClient | n
     if (note instanceof HTMLTextAreaElement) note.value = '';
     clearError();
     void loadSlots();
-    track.closest('fieldset')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    track.closest('fieldset')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
   });
 
   // ---------- Démarrage ----------

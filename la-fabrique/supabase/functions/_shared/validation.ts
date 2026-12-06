@@ -25,6 +25,12 @@ export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const NOTE_MAX = 500;
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+/** Date réelle au format AAAA-MM-JJ (2026-02-30 est refusé : on vérifie l'aller-retour). */
+const isRealDate = (day: string): boolean => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const d = new Date(`${day}T12:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === day;
+};
 const fail = (field: ReserveField, message: string): Validation => ({ ok: false, field, message });
 
 export function validateReserveInput(input: unknown): Validation {
@@ -41,7 +47,7 @@ export function validateReserveInput(input: unknown): Validation {
   const note = str(o.note);
   const party = o.party;
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T12:00:00Z`))) return fail('day', 'Choisissez une date.');
+  if (!isRealDate(day)) return fail('day', 'Choisissez une date.');
   if (!/^\d{2}:\d{2}(:\d{2})?$/.test(slot)) return fail('slot', 'Choisissez une heure.');
   if (typeof party !== 'number' || !Number.isInteger(party) || party < 1 || party > 99) return fail('party', 'Nombre de personnes invalide.');
   if (name.length < 2 || name.length > 100) return fail('name', 'Merci d’indiquer votre prénom et votre nom.');

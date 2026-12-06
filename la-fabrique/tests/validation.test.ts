@@ -48,3 +48,12 @@ describe('validateReserveInput', () => {
     expect(validateReserveInput('x')).toMatchObject({ ok: false });
   });
 });
+
+describe('validateReserveInput : dates impossibles', () => {
+  it.each(['2026-02-30', '2026-13-01', '2026-04-31', '2025-02-29', '2026-00-10'])('refuse %s avec le message de date invalide', (day) => {
+    expect(validateReserveInput({ ...ok, day })).toEqual({ ok: false, field: 'day', message: 'Choisissez une date.' });
+  });
+  it('accepte le 29 février d’une année bissextile', () => {
+    expect(validateReserveInput({ ...ok, day: '2028-02-29' }).ok).toBe(true);
+  });
+});
