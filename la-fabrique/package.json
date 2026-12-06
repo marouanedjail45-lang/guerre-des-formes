@@ -13,13 +13,13 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",
-    "@electric-sql/pglite": "^0.6.1",
     "@fontsource-variable/nunito": "^5.3.0",
     "@fontsource/mochiy-pop-one": "^5.3.0",
     "@supabase/supabase-js": "^2.120.0",
     "astro": "^7.4.14"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@playwright/test": "^1.63.0",
     "@types/node": "^22.20.7",
     "tsx": "^4.23.15",
