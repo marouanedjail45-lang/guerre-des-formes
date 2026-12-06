@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { Page, Route } from '@playwright/test';
 
 /** Mardi 8 décembre 2026, 20h00 à Paris : ouvert, onglet « Le soir ». */
@@ -53,4 +54,34 @@ export async function mockSupabase(
     return json(r, res.body, res.status);
   });
   return calls;
+}
+
+/**
+ * En-têtes que Netlify ajoutera pour un chemin, lus dans netlify.toml (blocs [[headers]],
+ * `for` exact ou terminé par /*). Lecture volontairement minimale : clé = "valeur".
+ */
+export function netlifyHeaders(path: string, toml = readFileSync(new URL('../netlify.toml', import.meta.url), 'utf8')): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const block of toml.split('[[headers]]').slice(1)) {
+    const pattern = /^\s*for\s*=\s*"([^"]+)"/m.exec(block)?.[1];
+    if (!pattern) continue;
+    const matches = pattern.endsWith('/*') ? path.startsWith(pattern.slice(0, -1)) : path === pattern;
+    if (!matches) continue;
+    const values = block.split('[headers.values]')[1] ?? '';
+    for (const m of values.matchAll(/^\s*([A-Za-z-]+)\s*=\s*"([^"]*)"/gm)) out[m[1]] = m[2];
+  }
+  return out;
+}
+
+/** Sert les pages comme Netlify : ajoute les en-têtes de netlify.toml (CSP comprise) à chaque document. */
+export async function withNetlifyHeaders(page: Page) {
+  await page.route(
+    (url) => url.hostname === 'localhost',
+    async (route) => {
+      if (route.request().resourceType() !== 'document') return route.fallback();
+      const res = await route.fetch();
+      const path = new URL(route.request().url()).pathname;
+      return route.fulfill({ response: res, headers: { ...res.headers(), ...netlifyHeaders(path) } });
+    },
+  );
 }
