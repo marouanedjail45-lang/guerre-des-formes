@@ -96,3 +96,18 @@ test('apple-touch-icon carré 180×180', async ({ page, request }) => {
   const buf = await res.body();
   expect([buf.readUInt32BE(16), buf.readUInt32BE(20)]).toEqual([180, 180]);
 });
+
+test('carte : rafraîchie depuis la base par une lecture REST (sans client supabase-js)', async ({ page }) => {
+  const calls = await mockSupabase(page, {
+    menu: [
+      { category: 'desserts', name: 'Cheesecake matcha test', description: 'Ajouté par le gérant.', price_cents: 700,
+        moments: ['brunch', 'coffee', 'soir'], signature: false, vegetarian: true, homemade: true },
+    ],
+  });
+  const scripts: string[] = [];
+  page.on('request', (r) => { if (r.resourceType() === 'script') scripts.push(r.url()); });
+  await page.goto('/');
+  await expect(page.locator('#carte')).toContainText('Cheesecake matcha test');
+  expect(calls.menuUrls[0]).toContain('visible=eq.true');
+  expect(scripts.some((u) => /supabase\.[\w-]+\.js$/.test(u))).toBe(false);
+});

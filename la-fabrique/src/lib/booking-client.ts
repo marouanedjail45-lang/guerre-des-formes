@@ -4,7 +4,7 @@
 import { hhmm } from '../../supabase/functions/_shared/format.ts';
 import type { ReserveInput } from '../../supabase/functions/_shared/validation.ts';
 import type { Closure } from './schedule';
-import { supabaseConfig } from './supabase';
+import { supabaseConfig } from './supabase-config';
 
 export type { ReserveInput };
 
