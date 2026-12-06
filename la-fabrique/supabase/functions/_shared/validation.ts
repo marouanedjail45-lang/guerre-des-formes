@@ -22,6 +22,8 @@ export type Validation =
   | { ok: false; bot: true };
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/** Heure réelle HH:MM ou HH:MM:SS (25:99 refusé). */
+export const SLOT_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 const NOTE_MAX = 500;
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
@@ -48,7 +50,7 @@ export function validateReserveInput(input: unknown): Validation {
   const party = o.party;
 
   if (!isRealDate(day)) return fail('day', 'Choisissez une date.');
-  if (!/^\d{2}:\d{2}(:\d{2})?$/.test(slot)) return fail('slot', 'Choisissez une heure.');
+  if (!SLOT_RE.test(slot)) return fail('slot', 'Choisissez une heure.');
   if (typeof party !== 'number' || !Number.isInteger(party) || party < 1 || party > 99) return fail('party', 'Nombre de personnes invalide.');
   if (name.length < 2 || name.length > 100) return fail('name', 'Merci d’indiquer votre prénom et votre nom.');
   if (email.length > 254 || !EMAIL_RE.test(email)) return fail('email', 'Vérifiez votre adresse e-mail.');
