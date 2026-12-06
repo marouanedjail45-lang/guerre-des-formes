@@ -1,0 +1,283 @@
+/* La Fabrique — identité visuelle.
+   Le vocabulaire vient du logo : gros trait d'encre arrondi, aplats doux, le chat posé sur une ligne.
+   Contraste : tout texte est en --encre (≥ 5,3:1 sur chaque couleur de la palette).
+   --sakura-fonce ne porte jamais de texte sur fond crème (2,7:1) : traits, soulignés, détails seulement. */
+
+:root {
+  --creme: #fff8ee;
+  --sakura: #f6b8c8;
+  --sakura-fonce: #e07a98;
+  --calico: #f4a26b;
+  --encre: #2b2420;
+  --ciel: #cfe8fa;
+
+  /* dérivés */
+  --encre-douce: #5a4d45; /* texte secondaire, 7,6:1 sur crème */
+  --papier: #fffdf8;
+
+  --font-titre: 'Mochiy Pop One', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --font-texte: 'Nunito Variable', 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* échelle typographique (quarte augmentée ≈ 1,333, fluide) */
+  --t-sm: 0.875rem;
+  --t-base: 1.0625rem;
+  --t-md: 1.25rem;
+  --t-lg: clamp(1.4rem, 1.2rem + 0.9vw, 1.75rem);
+  --t-xl: clamp(1.85rem, 1.4rem + 2vw, 2.6rem);
+  --t-2xl: clamp(2.4rem, 1.6rem + 3.6vw, 4rem);
+
+  /* le trait du logo */
+  --trait: 3px;
+  --trait-fin: 2px;
+  --ombre-sticker: 3px 4px 0 var(--encre);
+
+  --r-doux: 14px;
+  --r-pilule: 999px;
+
+  --wrap: 72rem;
+  --gutter: clamp(1.1rem, 4vw, 2.5rem);
+  --header-h: 4.25rem;
+  --mobile-bar-h: 4.75rem;
+
+  color-scheme: light;
+}
+
+@layer reset, base, components, utilities;
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  body,
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  figure,
+  blockquote,
+  ul,
+  ol,
+  dl,
+  dd {
+    margin: 0;
+  }
+  img,
+  svg,
+  picture {
+    display: block;
+    max-width: 100%;
+  }
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--header-h) + 1rem);
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--creme);
+    color: var(--encre);
+    font-family: var(--font-texte);
+    font-size: var(--t-base);
+    line-height: 1.6;
+    font-variation-settings: normal;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-titre);
+    font-weight: 400; /* Mochiy n'a qu'une graisse, déjà bien ronde */
+    line-height: 1.15;
+    letter-spacing: 0.005em;
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: var(--t-2xl);
+  }
+  h2 {
+    font-size: var(--t-xl);
+  }
+  h3 {
+    font-size: var(--t-lg);
+  }
+
+  p {
+    max-width: 62ch;
+    text-wrap: pretty;
+  }
+
+  a {
+    color: inherit;
+    text-decoration-color: var(--sakura-fonce);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+  a:hover {
+    text-decoration-thickness: 3px;
+  }
+
+  ::selection {
+    background: var(--sakura);
+    color: var(--encre);
+  }
+
+  :focus-visible {
+    outline: var(--trait) solid var(--encre);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+@layer components {
+  /* Conteneur */
+  .wrap {
+    width: min(100% - 2 * var(--gutter), var(--wrap));
+    margin-inline: auto;
+  }
+
+  /* Lien d'évitement */
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 100;
+    padding: 0.6rem 1rem;
+    background: var(--encre);
+    color: var(--creme);
+    border-radius: var(--r-doux);
+    font-weight: 700;
+  }
+  .skip-link:focus {
+    top: 1rem;
+  }
+
+  /* Bouton « sticker » : aplat, trait d'encre, ombre pleine décalée (pas d'ombre grise floue). */
+  .btn {
+    --btn-bg: var(--sakura);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45em;
+    min-height: 2.75rem;
+    padding: 0.55em 1.25em;
+    border: var(--trait) solid var(--encre);
+    border-radius: var(--r-pilule);
+    background: var(--btn-bg);
+    color: var(--encre);
+    font-family: var(--font-titre);
+    font-size: 1rem;
+    line-height: 1;
+    text-decoration: none;
+    box-shadow: var(--ombre-sticker);
+    cursor: pointer;
+    transition:
+      transform 120ms ease,
+      box-shadow 120ms ease;
+  }
+  .btn:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 5px 0 var(--encre);
+  }
+  .btn:active {
+    transform: translate(3px, 4px);
+    box-shadow: 0 0 0 var(--encre);
+  }
+  .btn--calico {
+    --btn-bg: var(--calico);
+  }
+  .btn--creme {
+    --btn-bg: var(--papier);
+  }
+
+  /* La mascotte */
+  .chat {
+    display: inline-block;
+    width: var(--chat-w, 120px);
+    line-height: 0;
+    flex: none;
+  }
+  .chat svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .chat-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: chat-cligne 6.5s infinite;
+  }
+  @keyframes chat-cligne {
+    0%,
+    95%,
+    100% {
+      transform: scaleY(1);
+    }
+    97% {
+      transform: scaleY(0.12);
+    }
+  }
+
+  /* Section « rebord » : un trait d'encre en haut, le chat peut s'y poser (class="ledge__chat").
+     Le trait du SVG est à 2,6 % du bas de l'image : on l'aligne sur la bordure. */
+  .ledge {
+    position: relative;
+    border-top: var(--trait) solid var(--encre);
+  }
+  .ledge__chat {
+    position: absolute;
+    bottom: 100%;
+    right: var(--gutter);
+    transform: translateY(calc(2.6% + var(--trait) / 2));
+    pointer-events: none;
+  }
+  .ledge__chat--left {
+    right: auto;
+    left: var(--gutter);
+  }
+}
+
+@layer utilities {
+  .visually-hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .chat-eyes {
+    animation: none;
+  }
+}

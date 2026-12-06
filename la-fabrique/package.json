@@ -7,11 +7,12 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "vitest run",
+    "test": "astro build && vitest run",
     "e2e": "playwright test --trace off",
     "seed": "tsx scripts/gen-seed.ts"
   },
   "dependencies": {
+    "@astrojs/sitemap": "^3.7.7",
     "@electric-sql/pglite": "^0.6.1",
     "@fontsource-variable/nunito": "^5.3.0",
     "@fontsource/mochiy-pop-one": "^5.3.0",

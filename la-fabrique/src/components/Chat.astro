@@ -1,0 +1,28 @@
+---
+// La mascotte : le chat du logo, en SVG inline.
+// pose 'peek' : il dépasse au-dessus d'une ligne (pattes posées dessus) ; 'face' : la tête seule.
+// Dans une section `.ledge`, ajouter class="ledge__chat" pour qu'il se pose sur le bord haut.
+import { mascotSvg, type Pose } from '../lib/mascot';
+
+interface Props {
+  pose?: Pose;
+  /** Largeur (px ou toute longueur CSS). */
+  size?: number | string;
+  /** Texte alternatif ; sans label, le chat est décoratif (masqué aux lecteurs d'écran). */
+  label?: string;
+  class?: string;
+}
+
+const { pose = 'peek', size = 120, label, class: className } = Astro.props;
+const width = typeof size === 'number' ? `${size}px` : size;
+const svg = mascotSvg(pose);
+---
+
+<span
+  class:list={['chat', `chat--${pose}`, className]}
+  style={`--chat-w: ${width}`}
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+  set:html={svg}
+/>
