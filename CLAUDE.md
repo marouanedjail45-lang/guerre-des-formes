@@ -41,13 +41,14 @@ Applique le skill **`amelioration-continue`** à la fin de toute tâche notable 
 
 ## À faire (tenir à jour)
 
-- [ ] Créer le compte gérant (auth.users + table `admins`) — la requête SQL demande l’accord
-      du gérant dans Supabase ; puis lui donner ses identifiants en privé.
-- [ ] Supprimer les réservations de test (`email = 'test@example.com'`, toutes annulées).
+- [x] Compte gérant créé (2026-12-06, e-mail Gmail du gérant) et testé en ligne sur /gerant.
+- [x] Réservations de test supprimées.
+- [x] Position GPS exacte (Base Adresse Nationale) dans `src/lib/seo.ts`.
+- [ ] Gérant : changer le mot de passe provisoire (« Mot de passe oublié » ou dashboard Supabase).
 - [ ] Gérant : désactiver les inscriptions publiques (Supabase > Authentication > Sign In / Providers).
 - [ ] E-mails : clé Resend + domaine vérifié → secrets `RESEND_API_KEY`, `MAIL_FROM`, `RESTAURANT_EMAIL`.
 - [ ] Infos du gérant : téléphone, Instagram, e-mail de contact (`src/data/contact.json`),
-      mentions légales (« [à compléter] »), photos, coordonnées GPS exactes, nom de domaine.
+      mentions légales (« [à compléter] »), photos, nom de domaine.
 
 ## Leçons apprises
 
@@ -62,3 +63,11 @@ Applique le skill **`amelioration-continue`** à la fin de toute tâche notable 
   (fonction `cancel` avec le jeton) puis supprime-les.
 - 2026-12-06 — Ne jamais promettre une action qui n’a pas eu lieu (ex. « un e-mail part ») :
   la fonction `reserve` renvoie `emailed` et le site adapte son message.
+- 2026-12-06 — Après fusion d’une PR, `push --force` est refusé : continuer sur une NOUVELLE
+  branche `claude/<sujet>-<horodatage>` partie de `origin/main`, puis nouvelle PR en brouillon.
+- 2026-12-06 — Créer un utilisateur Supabase Auth en SQL : insert `auth.users` (mot de passe
+  `extensions.crypt(..., extensions.gen_salt('bf'))`, `email_confirmed_at = now()`, jetons à '')
+  + `auth.identities` (provider 'email') + ligne `admins`. Testé : la connexion /gerant marche.
+- 2026-12-06 — Netlify injecte un script « hud » (Drawer) que la CSP de /gerant bloque : normal,
+  sans effet. Lighthouse en ligne : 98–100 partout ; poids accueil 187 Ko.
+- 2026-12-06 — Géocodage fiable et gratuit : https://api-adresse.data.gouv.fr/search/?q=…

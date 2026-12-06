@@ -50,10 +50,10 @@ describe('page d’accueil : sections', () => {
   });
 
   it('infos : carte OpenStreetMap et itinéraire', () => {
-    expect(html).toMatch(/<iframe[^>]*src="https:\/\/www\.openstreetmap\.org\/export\/embed\.html[^"]*marker=45\.4397/);
+    expect(html).toMatch(/<iframe[^>]*src="https:\/\/www\.openstreetmap\.org\/export\/embed\.html[^"]*marker=45\.44297/);
     expect(html).toMatch(/<iframe[^>]*loading="lazy"/);
     expect(html).toMatch(/<iframe[^>]*title="/);
-    expect(html).toContain('href="https://www.openstreetmap.org/directions?to=45.4397%2C4.3872"');
+    expect(html).toContain('href="https://www.openstreetmap.org/directions?to=45.44297%2C4.38423"');
     expect(html).toContain('15 rue Honoré de Balzac');
   });
 

@@ -161,7 +161,8 @@ Claude peut faire chacune de ces modifications si vous lui donnez les informatio
 - **Pages légales** : remplacez chaque `[à compléter]` dans `src/pages/mentions-legales.astro` (forme
   juridique, capital, SIRET, RCS, TVA, directeur de la publication, contact, adresse de Netlify, région
   Supabase) et `src/pages/confidentialite.astro` (contact, droits, date de mise à jour).
-- **Position sur la carte** : vérifiez `latitude` et `longitude` dans `src/lib/seo.ts` (clic droit sur
+- **Position sur la carte** : déjà réglée sur l’adresse officielle (Base Adresse Nationale). Pour
+  l’affiner, modifiez `latitude` et `longitude` dans `src/lib/seo.ts` (clic droit sur
   la devanture dans OpenStreetMap ou Google Maps, « Afficher les coordonnées »). Si l’adresse change,
   modifiez-la aussi dans `supabase/functions/_shared/restaurant.ts` (adresse des e-mails ; un test vérifie
   que les deux concordent).
