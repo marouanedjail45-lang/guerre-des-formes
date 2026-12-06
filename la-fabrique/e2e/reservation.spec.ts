@@ -83,3 +83,20 @@ test('prefers-reduced-motion : aucun défilement animé', async ({ page }) => {
   expect(behaviors.length).toBeGreaterThan(0);
   expect(behaviors).not.toContain('smooth');
 });
+
+test('réservation sans e-mail envoyé : le client est prévenu, pas de promesse d’e-mail', async ({ page }) => {
+  await mockSupabase(page, { reserve: () => ({ status: 200, body: { ok: true, id: 'abc', emailed: false } }) });
+  await remplir(page);
+  await page.click('[data-envoyer]');
+  await expect(page.locator('[data-succes]')).toBeVisible();
+  await expect(page.locator('[data-mail-ko]')).toBeVisible();
+  await expect(page.locator('[data-mail-ok]')).toBeHidden();
+});
+
+test('réservation avec e-mail envoyé : annonce de l’e-mail', async ({ page }) => {
+  await mockSupabase(page);
+  await remplir(page);
+  await page.click('[data-envoyer]');
+  await expect(page.locator('[data-mail-ok]')).toBeVisible();
+  await expect(page.locator('[data-mail-ko]')).toBeHidden();
+});

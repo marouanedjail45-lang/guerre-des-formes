@@ -26,10 +26,15 @@ describe('booking-client', () => {
     await expect(c.getAvailability('2026-12-12', 2)).rejects.toThrow();
   });
 
+  it('reserve : confirmation non envoyée signalée (emailed: false)', async () => {
+    const c = createBookingClient({ ...cfg, fetch: vi.fn(async () => json(200, { ok: true, id: 'abc', emailed: false })) });
+    expect(await c.reserve(input)).toEqual({ ok: true, id: 'abc', emailed: false });
+  });
+
   it('reserve : succès', async () => {
     const fetch = vi.fn(async () => json(200, { ok: true, id: 'abc' }));
     const c = createBookingClient({ ...cfg, fetch });
-    expect(await c.reserve(input)).toEqual({ ok: true, id: 'abc' });
+    expect(await c.reserve(input)).toEqual({ ok: true, id: 'abc', emailed: true });
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://abc.supabase.co/functions/v1/reserve');
     expect((init.headers as Record<string, string>).authorization).toBe('Bearer anon-key');

@@ -6,6 +6,10 @@ import { serviceKey } from './env.ts';
 import { createRateLimiter } from './rate-limit.ts';
 import type { Deps, OutgoingEmail } from './handlers.ts';
 
+// Adresse publique du site (pas un secret) : utilisée si le secret SITE_URL n'est pas défini.
+// Avec un nom de domaine, définir SITE_URL dans Supabase (Edge Functions > Secrets).
+const DEFAULT_SITE_URL = 'https://la-fabrique-saint-etienne.netlify.app';
+
 const env = (k: string): string | undefined => Deno.env.get(k) ?? undefined;
 const required = (k: string): string => {
   const v = env(k);
@@ -49,7 +53,7 @@ export function makeDeps(limit: number): Deps {
       });
       if (!res.ok) throw new Error(`Resend HTTP ${res.status}`);
     },
-    env: { SITE_URL: required('SITE_URL'), RESTAURANT_EMAIL: env('RESTAURANT_EMAIL') },
+    env: { SITE_URL: env('SITE_URL') ?? DEFAULT_SITE_URL, RESTAURANT_EMAIL: env('RESTAURANT_EMAIL') },
     limiter: createRateLimiter(limit, 60 * 60 * 1000),
     log: (message, extra) => console.log(JSON.stringify({ message, ...extra })),
   };

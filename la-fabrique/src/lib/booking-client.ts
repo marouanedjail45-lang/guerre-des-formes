@@ -14,7 +14,8 @@ export interface Slot {
   remaining: number;
 }
 export type Failure = { ok: false; status?: number; message: string };
-export type ReserveResult = { ok: true; id: string } | Failure;
+/** emailed : false si la confirmation n'a pas pu partir (envoi d'e-mails non configuré ou en panne). */
+export type ReserveResult = { ok: true; id: string; emailed: boolean } | Failure;
 export type CancelResult = { ok: true; already: boolean } | Failure;
 
 export const NETWORK_ERROR = 'Pas de connexion : vérifiez votre réseau puis réessayez.';
@@ -105,8 +106,8 @@ export function createBookingClient(cfg: Config) {
       }
     },
     async reserve(input: ReserveInput): Promise<ReserveResult> {
-      const r = await callFunction<{ ok: true; id?: string }>('reserve', input);
-      return r.ok ? { ok: true, id: r.id ?? '' } : r;
+      const r = await callFunction<{ ok: true; id?: string; emailed?: boolean }>('reserve', input);
+      return r.ok ? { ok: true, id: r.id ?? '', emailed: r.emailed !== false } : r;
     },
     async cancel(token: string): Promise<CancelResult> {
       const r = await callFunction<{ ok: true; already?: boolean }>('cancel', { token });

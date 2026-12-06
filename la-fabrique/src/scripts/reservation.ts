@@ -263,6 +263,8 @@ export function initReservation(form: HTMLFormElement, client: BookingClient | n
     q<HTMLElement>('[data-r-heure]').textContent = frTime(input.slot);
     q<HTMLElement>('[data-r-couverts]').textContent = frParty(input.party);
     q<HTMLElement>('[data-r-email]').textContent = input.email;
+    q<HTMLElement>('[data-mail-ok]').hidden = !res.emailed;
+    q<HTMLElement>('[data-mail-ko]').hidden = res.emailed;
     form.hidden = true;
     success.hidden = false;
     success.closest('.resa__carte')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });

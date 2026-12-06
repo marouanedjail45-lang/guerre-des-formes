@@ -164,9 +164,17 @@ const adresse = `${BUSINESS.streetAddress}, ${BUSINESS.addressLocality}`;
                   <dd>{adresse}</dd>
                 </div>
               </dl>
-              <p>
+              <p data-mail-ok>
                 Un e-mail de confirmation part vers <strong data-r-email />. Il contient le lien pour annuler si
                 besoin.
+              </p>
+              <p data-mail-ko hidden>
+                C’est bien enregistré, on vous attend. Notez la date et l’heure : un empêchement ?
+                {contact.phone ? (
+                  <>Appelez-nous au <a href={contact.phone.href}>{contact.phone.label}</a> pour libérer la table.</>
+                ) : (
+                  <>Prévenez-nous pour libérer la table.</>
+                )}
               </p>
               <button type="button" class="btn btn--creme" data-encore>
                 Faire une autre réservation

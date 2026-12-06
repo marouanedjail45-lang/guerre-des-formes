@@ -51,7 +51,7 @@ describe('handleReserve', () => {
     const d = deps();
     const res = await handleReserve(post('reserve', body), d);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, id: ID });
+    expect(await res.json()).toEqual({ ok: true, id: ID, emailed: true });
     expect(d.db.rpc).toHaveBeenCalledWith('create_reservation', {
       p_day: '2026-12-12', p_slot: '12:00', p_party: 2, p_name: 'Camille Martin',
       p_email: 'camille@example.fr', p_phone: '06 12 34 56 78', p_note: '', p_source: 'web',
@@ -69,6 +69,7 @@ describe('handleReserve', () => {
     const d = deps(vi.fn(async (_m: OutgoingEmail) => { throw new Error('resend down'); }));
     const res = await handleReserve(post('reserve', body), d);
     expect(res.status).toBe(200); // l'échec d'e-mail n'annule pas la réservation
+    expect((await res.json()).emailed).toBe(false); // le site prévient le client qu'aucun e-mail ne part
     const logged = JSON.stringify(d.log.mock.calls);
     expect(logged).toContain(ID);
     expect(logged).not.toMatch(/camille|Martin|06 12/i);

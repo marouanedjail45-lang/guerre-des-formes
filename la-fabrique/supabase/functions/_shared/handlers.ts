@@ -74,13 +74,15 @@ function dbFailure(error: DbError, reply: (s: number, b: unknown) => Response, d
 
 const firstRow = <T>(data: unknown): T | undefined => (Array.isArray(data) ? (data[0] as T | undefined) : (data as T | undefined));
 
-async function sendAll(deps: Deps, id: string, messages: OutgoingEmail[]): Promise<void> {
+/** Envoie les e-mails ; renvoie, pour chacun, s'il est parti. */
+async function sendAll(deps: Deps, id: string, messages: OutgoingEmail[]): Promise<boolean[]> {
   const results = await Promise.allSettled(messages.map((m) => deps.sendEmail(m)));
   results.forEach((r, i) => {
     if (r.status === 'rejected') {
       deps.log('e-mail non envoyé', { reservation: id, email: i, error: String((r.reason as Error)?.message ?? r.reason) });
     }
   });
+  return results.map((r) => r.status === 'fulfilled');
 }
 
 export async function handleReserve(req: Request, deps: Deps): Promise<Response> {
@@ -115,9 +117,10 @@ export async function handleReserve(req: Request, deps: Deps): Promise<Response>
     const messages: OutgoingEmail[] = [{ to: r.email, ...confirmationEmail(r, cancelUrl) }];
     if (deps.env.RESTAURANT_EMAIL) messages.push({ to: deps.env.RESTAURANT_EMAIL, replyTo: r.email, ...restaurantNotice(r) });
     // Un e-mail qui échoue n'annule pas la réservation : elle est en base, le gérant la voit.
-    await sendAll(deps, row.id, messages);
+    const sent = await sendAll(deps, row.id, messages);
 
-    return reply(200, { ok: true, id: row.id });
+    // emailed : le client a-t-il reçu sa confirmation (et donc son lien d'annulation) ?
+    return reply(200, { ok: true, id: row.id, emailed: sent[0] === true });
   } catch (err) {
     deps.log('reserve : erreur inattendue', { error: String((err as Error)?.message ?? err) });
     return reply(500, { ok: false, message: MESSAGES.server });
