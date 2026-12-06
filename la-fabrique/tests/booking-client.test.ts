@@ -68,4 +68,30 @@ describe('booking-client', () => {
     const down = createBookingClient({ ...cfg, fetch: vi.fn(async () => { throw new TypeError('x'); }) });
     expect(await down.getMaxParty()).toBeNull();
   });
+
+  it('getClosures lit jour et service (jamais le motif) sur la période', async () => {
+    const fetch = vi.fn(async () => json(200, [{ day: '2026-12-24', service: null }, { day: '2026-12-26', service: 'soir' }]));
+    const c = createBookingClient({ ...cfg, fetch });
+    expect(await c.getClosures('2026-12-06', '2027-02-04')).toEqual([
+      { day: '2026-12-24', service: null },
+      { day: '2026-12-26', service: 'soir' },
+    ]);
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://abc.supabase.co/rest/v1/closures?select=day,service&day=gte.2026-12-06&day=lte.2027-02-04');
+    expect(init.method ?? 'GET').toBe('GET');
+    expect((init.headers as Record<string, string>).apikey).toBe('anon-key');
+  });
+
+  it('getClosures : en cas d’échec, aucune fermeture (le site reste utilisable)', async () => {
+    expect(await createBookingClient({ ...cfg, fetch: vi.fn(async () => json(401, {})) }).getClosures('2026-12-06', '2027-02-04')).toEqual([]);
+    expect(await createBookingClient({ ...cfg, fetch: vi.fn(async () => { throw new TypeError('offline'); }) }).getClosures('a', 'b')).toEqual([]);
+    expect(await createBookingClient({ ...cfg, fetch: vi.fn(async () => json(200, [{ day: 1 }, { day: '2026-12-24', service: 'x' }])) }).getClosures('a', 'b')).toEqual([]);
+  });
+
+  it('getClosures : une seule requête pour la même période (statut + formulaire)', async () => {
+    const fetch = vi.fn(async () => json(200, []));
+    const c = createBookingClient({ ...cfg, fetch });
+    await Promise.all([c.getClosures('2026-12-06', '2027-02-04'), c.getClosures('2026-12-06', '2027-02-04')]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
 });

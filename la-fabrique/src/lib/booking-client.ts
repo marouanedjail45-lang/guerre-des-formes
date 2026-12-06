@@ -3,6 +3,7 @@
 // (supabaseConfig) : sans elle, bookingClient() renvoie null et le formulaire n'est pas affiché.
 import { hhmm } from '../../supabase/functions/_shared/format.ts';
 import type { ReserveInput } from '../../supabase/functions/_shared/validation.ts';
+import type { Closure } from './schedule';
 import { supabaseConfig } from './supabase';
 
 export type { ReserveInput };
@@ -52,12 +53,44 @@ export function createBookingClient(cfg: Config) {
     return { ok: false, status: res.status, message: json?.message || SERVER_ERROR };
   }
 
+  /** Fermetures lues une fois par période : le statut de l'accueil et le formulaire partagent la requête. */
+  const closuresCache = new Map<string, Promise<Closure[]>>();
+  async function fetchClosures(from: string, to: string): Promise<Closure[]> {
+    try {
+      const res = await doFetch(`${cfg.url}/rest/v1/closures?select=day,service&day=gte.${from}&day=lte.${to}`, {
+        method: 'GET',
+        headers: { apikey: cfg.anonKey, authorization: `Bearer ${cfg.anonKey}` },
+      });
+      if (!res.ok) return [];
+      const rows = (await res.json()) as { day?: unknown; service?: unknown }[];
+      if (!Array.isArray(rows)) return [];
+      return rows
+        .filter(
+          (r): r is Closure =>
+            typeof r?.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.day) && (r.service === null || r.service === 'brunch' || r.service === 'soir'),
+        )
+        .map((r) => ({ day: r.day, service: r.service }));
+    } catch {
+      return [];
+    }
+  }
+
   return {
     async getAvailability(day: string, party: number): Promise<Slot[]> {
       const res = await post('/rest/v1/rpc/get_availability', { p_day: day, p_party: party });
       if (!res.ok) throw new Error(`get_availability : HTTP ${res.status}`);
       const rows = (await res.json()) as Slot[];
       return rows.map((r) => ({ service: r.service, slot: hhmm(r.slot), remaining: r.remaining }));
+    },
+    /**
+     * Fermetures exceptionnelles entre deux dates incluses (AAAA-MM-JJ). Seuls le jour et le
+     * service sont lisibles par le public (le motif reste privé). En cas d'échec : aucune.
+     */
+    getClosures(from: string, to: string): Promise<Closure[]> {
+      const key = `${from}|${to}`;
+      let p = closuresCache.get(key);
+      if (!p) closuresCache.set(key, (p = fetchClosures(from, to)));
+      return p;
     },
     /** Taille max de groupe réglée par le gérant (get_public_settings), ou null si indisponible. */
     async getMaxParty(): Promise<number | null> {
@@ -84,8 +117,12 @@ export function createBookingClient(cfg: Config) {
 
 export type BookingClient = ReturnType<typeof createBookingClient>;
 
-/** Client configuré depuis l'environnement public, ou null si la réservation en ligne n'est pas branchée. */
+let shared: BookingClient | null | undefined;
+
+/** Client configuré depuis l'environnement public (partagé par la page), ou null si la réservation en ligne n'est pas branchée. */
 export function bookingClient(): BookingClient | null {
+  if (shared !== undefined) return shared;
   const cfg = supabaseConfig();
-  return cfg ? createBookingClient(cfg) : null;
+  shared = cfg ? createBookingClient(cfg) : null;
+  return shared;
 }

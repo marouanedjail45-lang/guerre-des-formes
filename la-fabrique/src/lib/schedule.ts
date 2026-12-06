@@ -18,7 +18,8 @@ function dayOfWeek(date: string): number {
   return new Date(`${date}T12:00:00Z`).getUTCDay(); // 0 = dimanche
 }
 
-function addDays(date: string, n: number): string {
+/** '2026-12-08', 3 -> '2026-12-11' (dates calendaires, sans fuseau). */
+export function addDays(date: string, n: number): string {
   const d = new Date(`${date}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
@@ -52,6 +53,31 @@ export function windowsFor(date: string): ServiceWindow[] {
   ];
 }
 
+/** Horizon de réservation en ligne (jours), aussi celui des fermetures lues côté public. */
+export const DAYS_AHEAD = 60;
+
+/** Fermeture exceptionnelle saisie par le gérant (service null = toute la journée). */
+export interface Closure {
+  day: string; // AAAA-MM-JJ
+  service: 'brunch' | 'soir' | null;
+}
+
+/**
+ * Services réellement ouverts ce jour-là : horaires habituels moins les fermetures.
+ * Une fermeture de toute la journée ferme aussi le coffee shop ; une fermeture d'un
+ * service (brunch ou soir) laisse le reste ouvert.
+ */
+export function openWindows(date: string, closures: readonly Closure[] = []): ServiceWindow[] {
+  const today = closures.filter((c) => c.day === date);
+  if (today.some((c) => c.service === null)) return [];
+  return windowsFor(date).filter((w) => !today.some((c) => c.service === w.service));
+}
+
+/** Jour réservable en ligne : au moins un service réservable (brunch ou soir) ouvert. */
+export function bookableDay(date: string, closures: readonly Closure[] = []): boolean {
+  return openWindows(date, closures).some((w) => w.service !== 'coffee');
+}
+
 export function slotsFor(date: string, service: 'brunch' | 'soir'): string[] {
   const w = windowsFor(date).find((x) => x.service === service);
   if (!w) return [];
@@ -76,10 +102,11 @@ export function parisNow(d: Date = new Date()): { date: string; time: string } {
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 }
 
-export function openStatus(d: Date): { open: boolean; label: string } {
+export function openStatus(d: Date, closures: readonly Closure[] = []): { open: boolean; label: string } {
   const { date, time } = parisNow(d);
   const now = toMin(time);
-  const today = windowsFor(date);
+  if (closures.some((c) => c.day === date && c.service === null)) return { open: false, label: 'Fermé aujourd’hui' };
+  const today = openWindows(date, closures);
 
   const current = today.find((w) => now >= toMin(w.open) && now < toMin(w.close));
   if (current) {
@@ -94,7 +121,7 @@ export function openStatus(d: Date): { open: boolean; label: string } {
 
   for (let i = 1; i <= 7; i++) {
     const next = addDays(date, i);
-    const ws = windowsFor(next);
+    const ws = openWindows(next, closures);
     if (ws.length) {
       const when = i === 1 ? 'demain' : DAYS[dayOfWeek(next)];
       return { open: false, label: `Fermé · Ouvre ${when} à ${fmt(ws[0].open)}` };

@@ -1,23 +1,17 @@
-// Formulaire de réservation : couverts, jour (60 jours, lundis fermés), créneaux depuis
+// Formulaire de réservation : couverts, jour (60 jours, lundis et fermetures exceptionnelles
+// grisés), créneaux depuis
 // get_availability, coordonnées, envoi à la fonction `reserve`, carte de confirmation.
 import { scrollBehavior } from '../lib/motion';
 import { bookingClient, type BookingClient, type Slot } from '../lib/booking-client';
-import { parisNow, windowsFor } from '../lib/schedule';
+import { addDays, bookableDay, DAYS_AHEAD, parisNow, type Closure } from '../lib/schedule';
 import { frDate, frDateParts, frParty, frTime } from '../../supabase/functions/_shared/format.ts';
 import { validateReserveInput, type ReserveField } from '../../supabase/functions/_shared/validation.ts';
 
-const DAYS_AHEAD = 60;
 const SERVICES: { key: Slot['service']; label: string }[] = [
   { key: 'brunch', label: 'Brunch' },
   { key: 'soir', label: 'Le soir' },
 ];
 
-const addDays = (date: string, n: number): string => {
-  const d = new Date(`${date}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
-const bookable = (date: string) => windowsFor(date).some((w) => w.service !== 'coffee');
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, string | boolean> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
   const node = Object.assign(document.createElement(tag), props) as HTMLElementTagNameMap[K];
@@ -47,6 +41,9 @@ export function initReservation(form: HTMLFormElement, client: BookingClient | n
   const success = q<HTMLElement>('[data-succes]');
 
   const state = { party: 2, day: '', slot: '', pending: false };
+  // Fermetures exceptionnelles (lues ensuite) : un jour fermé est grisé comme un lundi.
+  let closures: Closure[] = [];
+  const bookable = (date: string) => bookableDay(date, closures);
   let request = 0;
   let partyTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -71,18 +68,23 @@ export function initReservation(form: HTMLFormElement, client: BookingClient | n
   // ---------- 2. Jours ----------
   const today = parisNow().date;
   const days = Array.from({ length: DAYS_AHEAD + 1 }, (_, i) => addDays(today, i));
+  const dayInputs = new Map<string, { input: HTMLInputElement; month: HTMLElement }>();
+  const paintDay = (day: string) => {
+    const d = dayInputs.get(day);
+    if (!d) return;
+    const open = bookable(day);
+    d.input.disabled = !open;
+    d.input.setAttribute('aria-label', `${frDate(day)}${day === today ? ", aujourd’hui" : ''}${open ? '' : ', fermé'}`);
+    d.month.textContent = open ? frDateParts(day).month : 'fermé';
+  };
   track.replaceChildren(
     ...days.map((day, i) => {
-      const open = bookable(day);
       const p = frDateParts(day);
-      const input = el('input', { type: 'radio', name: 'day', value: day, disabled: !open });
-      input.setAttribute('aria-label', `${frDate(day)}${i === 0 ? ", aujourd’hui" : ''}${open ? '' : ', fermé'}`);
-      return el(
-        'label',
-        { className: 'jour' },
-        input,
-        el('span', {}, el('small', {}, i === 0 ? 'auj.' : p.weekday), el('b', {}, p.day), el('small', {}, open ? p.month : 'fermé')),
-      );
+      const input = el('input', { type: 'radio', name: 'day', value: day });
+      const month = el('small', {});
+      dayInputs.set(day, { input, month });
+      paintDay(day);
+      return el('label', { className: 'jour' }, input, el('span', {}, el('small', {}, i === 0 ? 'auj.' : p.weekday), el('b', {}, p.day), month));
     }),
   );
   const scrollDayIntoView = (day: string) => {
@@ -294,4 +296,23 @@ export function initReservation(form: HTMLFormElement, client: BookingClient | n
   form.hidden = false;
   const first = days.find(bookable);
   if (first) selectDay(first, true);
+
+  void api.getClosures(today, days[days.length - 1]).then((c) => {
+    if (!c.length) return;
+    closures = c;
+    days.forEach(paintDay);
+    // Le jour choisi vient d'être fermé : on passe au prochain jour ouvert.
+    if (state.day && !bookable(state.day)) {
+      const next = days.find((d) => d > state.day && bookable(d));
+      if (next) selectDay(next, true);
+      else {
+        state.day = '';
+        state.slot = '';
+        const checked = track.querySelector<HTMLInputElement>('input:checked');
+        if (checked) checked.checked = false;
+        slotsBox.replaceChildren();
+        renderRecap();
+      }
+    }
+  });
 }

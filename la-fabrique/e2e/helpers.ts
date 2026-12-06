@@ -25,10 +25,21 @@ export function availability(day: string) {
   }));
 }
 
-/** Simule Supabase : la carte (vide : on garde la carte statique), les réglages, les disponibilités. */
-export async function mockSupabase(page: Page, opts: { reserve?: (n: number, body: unknown) => { status: number; body: unknown } } = {}) {
-  const calls = { availability: 0, reserve: 0, reserveBodies: [] as unknown[] };
+/** Simule Supabase : la carte (vide : on garde la carte statique), les fermetures, les réglages, les disponibilités. */
+export async function mockSupabase(
+  page: Page,
+  opts: {
+    reserve?: (n: number, body: unknown) => { status: number; body: unknown };
+    /** Fermetures exceptionnelles renvoyées à la lecture publique (jour, service). */
+    closures?: { day: string; service: 'brunch' | 'soir' | null }[];
+  } = {},
+) {
+  const calls = { availability: 0, reserve: 0, reserveBodies: [] as unknown[], closureUrls: [] as string[] };
   await page.route('**/rest/v1/menu_items*', (r) => json(r, []));
+  await page.route('**/rest/v1/closures*', (r) => {
+    calls.closureUrls.push(r.request().url());
+    return json(r, opts.closures ?? []);
+  });
   await page.route('**/rest/v1/rpc/get_public_settings', (r) => json(r, {}));
   await page.route('**/rest/v1/rpc/get_availability', (r) => {
     calls.availability++;
