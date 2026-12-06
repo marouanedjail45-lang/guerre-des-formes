@@ -2,7 +2,7 @@
 // (base, e-mail, journal) sont injectées, ce qui permet de tester avec vitest.
 // Données personnelles : jamais journalisées, seul l'identifiant de réservation l'est.
 import { corsHeaders } from './cors.ts';
-import { cancellationEmail, confirmationEmail, restaurantNotice, type Email, type ReservationInfo } from './emails.ts';
+import { cancellationEmail, confirmationEmail, restaurantCancelNotice, restaurantNotice, type Email, type ReservationInfo } from './emails.ts';
 import type { RateLimiter } from './rate-limit.ts';
 import { validateReserveInput } from './validation.ts';
 
@@ -139,8 +139,20 @@ export async function handleCancel(req: Request, deps: Deps): Promise<Response> 
 
     if (!row.already) {
       deps.log('réservation annulée', { reservation: row.id });
-      const info = await deps.db.reservation(row.id);
-      if (info) await sendAll(deps, row.id, [{ to: info.email, ...cancellationEmail(info) }]);
+      // L'annulation est faite : un souci de lecture ou d'e-mail ne doit pas la faire paraître ratée.
+      try {
+        const info = await deps.db.reservation(row.id);
+        if (info) {
+          const messages: OutgoingEmail[] = [];
+          if (info.email) messages.push({ to: info.email, ...cancellationEmail(info) });
+          if (deps.env.RESTAURANT_EMAIL) {
+            messages.push({ to: deps.env.RESTAURANT_EMAIL, ...(info.email ? { replyTo: info.email } : {}), ...restaurantCancelNotice(info) });
+          }
+          await sendAll(deps, row.id, messages);
+        }
+      } catch (err) {
+        deps.log('cancel : e-mails non envoyés', { reservation: row.id, error: String((err as Error)?.message ?? err) });
+      }
     }
     return reply(200, { ok: true, already: row.already });
   } catch (err) {

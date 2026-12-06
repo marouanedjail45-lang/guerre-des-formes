@@ -90,6 +90,14 @@ describe('handleReserve', () => {
     expect(await res.json()).toEqual({ ok: false, message: 'Vérifiez votre adresse e-mail.' });
   });
 
+  it('heure impossible (25:99) : 400 sans appeler la base', async () => {
+    const d = deps();
+    const res = await handleReserve(post('reserve', { ...body, slot: '25:99' }), d);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ ok: false, message: 'Choisissez une heure.' });
+    expect(d.db.rpc).not.toHaveBeenCalled();
+  });
+
   it('JSON illisible : 400', async () => {
     const res = await handleReserve(post('reserve', '{oups'), deps());
     expect(res.status).toBe(400);
@@ -148,10 +156,54 @@ describe('handleCancel', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, already: false });
     expect(d.db.rpc).toHaveBeenCalledWith('cancel_reservation', { p_token: TOKEN });
-    expect(d.sendEmail).toHaveBeenCalledTimes(1);
+    expect(d.sendEmail).toHaveBeenCalledTimes(2); // client + restaurant (test suivant)
     const msg = d.sendEmail.mock.calls[0][0];
     expect(msg.to).toBe('camille@example.fr');
     expect(msg.subject).toBe('Votre réservation est annulée · La Fabrique');
+  });
+
+  it('prévient aussi le restaurant quand RESTAURANT_EMAIL est réglé', async () => {
+    const d = deps();
+    await handleCancel(post('cancel', { token: TOKEN }), d);
+    expect(d.sendEmail).toHaveBeenCalledTimes(2);
+    const resto = d.sendEmail.mock.calls[1][0];
+    expect(resto.to).toBe('resto@example.fr');
+    expect(resto.subject).toBe('Annulation · samedi 12 décembre 12h00 · 2 personnes · Camille Martin');
+  });
+
+  it('sans RESTAURANT_EMAIL : seulement le client', async () => {
+    const d = deps();
+    d.env.RESTAURANT_EMAIL = undefined as unknown as string;
+    await handleCancel(post('cancel', { token: TOKEN }), d);
+    expect(d.sendEmail).toHaveBeenCalledTimes(1);
+    expect(d.sendEmail.mock.calls[0][0].to).toBe('camille@example.fr');
+  });
+
+  it('réservation sans e-mail (téléphone) : seul le restaurant est prévenu', async () => {
+    const d = deps();
+    d.db.reservation.mockResolvedValueOnce({ day: '2026-12-12', slot: '12:00:00', party: 2, name: 'Camille Martin', email: '', phone: '', note: '' });
+    await handleCancel(post('cancel', { token: TOKEN }), d);
+    expect(d.sendEmail.mock.calls.map((c) => c[0].to)).toEqual(['resto@example.fr']);
+  });
+
+  it('lecture de la réservation en échec après annulation : 200 quand même, sans données perso dans les logs', async () => {
+    const d = deps();
+    d.db.reservation.mockRejectedValueOnce(new Error('lecture réservation : 42501'));
+    const res = await handleCancel(post('cancel', { token: TOKEN }), d);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, already: false });
+    expect(d.sendEmail).not.toHaveBeenCalled();
+    const logged = JSON.stringify(d.log.mock.calls);
+    expect(logged).toContain(ID);
+    expect(logged).toContain('42501');
+  });
+
+  it('e-mails en échec après annulation : 200 quand même', async () => {
+    const d = deps(vi.fn(async (_m: OutgoingEmail) => { throw new Error('resend down'); }));
+    const res = await handleCancel(post('cancel', { token: TOKEN }), d);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, already: false });
+    expect(JSON.stringify(d.log.mock.calls)).not.toMatch(/camille|Martin/i);
   });
 
   it('déjà annulée : pas de second e-mail', async () => {

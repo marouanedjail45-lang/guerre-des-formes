@@ -111,3 +111,24 @@ Votre réservation du ${when(r)} (${frParty(r.party)}) est bien annulée. Merci 
 ${RESTAURANT.name} · ${address}`,
   };
 }
+
+/** Annulation faite par le client depuis son lien : prévient le restaurant. */
+export function restaurantCancelNotice(r: ReservationInfo): Email {
+  const lines: [string, string][] = [
+    ['Nom', r.name],
+    ...(r.email ? [['E-mail', r.email] as [string, string]] : []),
+    ...(r.phone ? [['Téléphone', r.phone] as [string, string]] : []),
+  ];
+  const title = `Annulation · ${frDate(r.day)} ${frTime(r.slot)} · ${frParty(r.party)} · ${r.name}`;
+  return {
+    subject: title,
+    html: layout(
+      title,
+      `<p style="margin:0 0 16px">Cette réservation vient d’être annulée par le client : la table est de nouveau libre en ligne.</p>
+${recapHtml(r)}<table role="presentation" style="border-collapse:collapse">${lines
+        .map(([k, v]) => `<tr><td style="padding:4px 16px 4px 0;color:#5a4d45;vertical-align:top">${k}</td><td style="padding:4px 0;font-weight:700">${esc(v)}</td></tr>`)
+        .join('')}</table>`,
+    ),
+    text: `${title}\n\nCette réservation vient d’être annulée par le client : la table est de nouveau libre en ligne.\n\n${recapText(r)}\n\n${lines.map(([k, v]) => `${k} : ${v}`).join('\n')}`,
+  };
+}

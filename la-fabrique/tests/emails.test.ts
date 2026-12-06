@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { confirmationEmail, restaurantNotice, cancellationEmail } from '../supabase/functions/_shared/emails.ts';
+import { confirmationEmail, restaurantNotice, cancellationEmail, restaurantCancelNotice } from '../supabase/functions/_shared/emails.ts';
 import { frDate, frTime, frParty } from '../supabase/functions/_shared/format.ts';
 import { RESTAURANT } from '../supabase/functions/_shared/restaurant.ts';
 import { BUSINESS } from '../src/lib/seo';
@@ -76,5 +76,24 @@ describe('adresse partagée', () => {
     expect(RESTAURANT.streetAddress).toBe(BUSINESS.streetAddress);
     expect(RESTAURANT.postalCode).toBe(BUSINESS.postalCode);
     expect(RESTAURANT.addressLocality).toBe(BUSINESS.addressLocality);
+  });
+});
+
+describe('annulation : notification au restaurant', () => {
+  const m = restaurantCancelNotice(r);
+  it('objet « Annulation · date heure · couverts · nom »', () =>
+    expect(m.subject).toBe('Annulation · samedi 12 décembre 12h00 · 2 personnes · Camille <Martin>'));
+  it('récapitulatif et coordonnées, échappés en html', () => {
+    for (const s of ['samedi 12 décembre', '12h00', '2 personnes', 'camille@example.fr', '06 12 34 56 78', 'Camille &lt;Martin&gt;']) {
+      expect(m.html).toContain(s);
+    }
+    expect(m.html).not.toContain('<Martin>');
+    expect(m.text).toContain('Annulation · samedi 12 décembre 12h00 · 2 personnes · Camille <Martin>');
+    expect(m.text).toContain('camille@example.fr');
+  });
+  it('sans e-mail ni téléphone (réservation prise au téléphone)', () => {
+    const m2 = restaurantCancelNotice({ ...r, email: '', phone: null });
+    expect(m2.text).not.toContain('E-mail');
+    expect(m2.text).not.toContain('Téléphone');
   });
 });
