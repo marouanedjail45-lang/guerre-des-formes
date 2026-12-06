@@ -88,3 +88,14 @@ describe('aucune valeur provisoire du gérant ne fuit', () => {
     }
   });
 });
+
+describe('attribut hidden', () => {
+  it('une règle globale [hidden]{display:none !important} est livrée', () => {
+    const cssDir = join(distDir, '_astro');
+    const css = readdirSync(cssDir)
+      .filter((f) => f.endsWith('.css'))
+      .map((f) => readFileSync(join(cssDir, f), 'utf8'))
+      .join('\n');
+    expect(css).toMatch(/\[hidden\]\{display:none\s*!important\}/);
+  });
+});

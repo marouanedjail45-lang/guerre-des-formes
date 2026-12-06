@@ -253,6 +253,10 @@
 }
 
 @layer utilities {
+  /* L'attribut hidden doit toujours gagner, même sur un composant qui fixe display (ex. pastille de statut). */
+  [hidden] {
+    display: none !important;
+  }
   .visually-hidden {
     position: absolute !important;
     width: 1px;
