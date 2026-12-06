@@ -1,45 +1,26 @@
 ---
-// Page provisoire : la Tâche 5 remplit les sections (accueil, carte, infos, réserver…).
 import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
-import Chat from '../components/Chat.astro';
+import Hero from '../components/Hero.astro';
+import Pancakes from '../components/Pancakes.astro';
+import Moments from '../components/Moments.astro';
+import Menu from '../components/Menu.astro';
+import FaitMaison from '../components/FaitMaison.astro';
+import Galerie from '../components/Galerie.astro';
+import Infos from '../components/Infos.astro';
+import ReserverAttente from '../components/ReserverAttente.astro';
+import Footer from '../components/Footer.astro';
 ---
 
 <Base>
   <Header slot="header" />
-  <section class="intro wrap">
-    <picture>
-      <source srcset="/logo.webp" type="image/webp" />
-      <img src="/logo.png" width="1200" height="675" alt="La Fabrique : le chat calico sous les cerisiers" />
-    </picture>
-    <h1>Pancakes japonais fluffy &amp; fait maison</h1>
-    <p>Le site arrive bientôt. En attendant, on fait gonfler la pâte.</p>
-  </section>
-  <section class="ledge intro-ledge">
-    <Chat class="ledge__chat" size={140} />
-    <div class="wrap"><p>15 rue Honoré de Balzac, Saint-Étienne</p></div>
-  </section>
+  <Hero />
+  <Pancakes />
+  <Moments />
+  <Menu />
+  <FaitMaison />
+  <Galerie />
+  <Infos />
+  <ReserverAttente />
+  <Footer slot="footer" />
 </Base>
-
-<style>
-  .intro {
-    display: grid;
-    gap: 1.25rem;
-    justify-items: center;
-    padding-block: 2rem 6rem;
-    text-align: center;
-  }
-  .intro picture {
-    width: min(100%, 44rem);
-  }
-  .intro img {
-    width: 100%;
-    height: auto;
-    border: var(--trait) solid var(--encre);
-    border-radius: 24px;
-  }
-  .intro-ledge {
-    padding-block: 2rem 4rem;
-    background: var(--ciel);
-  }
-</style>

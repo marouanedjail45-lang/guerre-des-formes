@@ -1,0 +1,191 @@
+---
+import { BUSINESS } from '../lib/seo';
+---
+
+<section id="accueil" class="hero" aria-labelledby="hero-titre">
+  <div class="hero__petales" data-petales aria-hidden="true"></div>
+  <div class="wrap hero__inner">
+    <div class="hero__texte">
+      <h1 id="hero-titre">Pancakes japonais fluffy &amp; fait maison</h1>
+      <p class="hero__lede">
+        Un coffee shop tout doux au cœur de Saint-Étienne. Des pancakes soufflés cuits à la commande, le brunch du
+        week-end et, le soir, de bons petits plats mijotés ici.
+      </p>
+      <p class="statut" data-status hidden>
+        <span class="statut__point" aria-hidden="true"></span>
+        <span data-status-label></span>
+      </p>
+      <div class="hero__actions">
+        <a class="btn btn--calico hero__cta" href="#reserver">Réserver une table</a>
+        <a class="btn btn--creme" href="#carte">Voir la carte</a>
+      </div>
+      <p class="hero__adresse">
+        {BUSINESS.streetAddress}, {BUSINESS.addressLocality}
+      </p>
+    </div>
+    <div class="hero__logo">
+      <picture>
+        <source srcset="/logo.webp" type="image/webp" />
+        <img
+          src="/logo.png"
+          width="1200"
+          height="675"
+          alt="La Fabrique : le chat calico qui dépasse, sous les cerisiers en fleurs"
+          fetchpriority="high"
+        />
+      </picture>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { startStatus } from '../scripts/status';
+  import { startPetals } from '../scripts/petales';
+  const status = document.querySelector<HTMLElement>('[data-status]');
+  if (status) startStatus(status);
+  const petales = document.querySelector<HTMLElement>('[data-petales]');
+  if (petales) startPetals(petales);
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, #a9d5f5 0%, var(--ciel) 38%, var(--creme) 100%);
+    padding-block: clamp(2rem, 6vw, 5rem) clamp(3rem, 7vw, 6rem);
+  }
+  .hero__inner {
+    position: relative;
+    display: grid;
+    gap: clamp(1.75rem, 4vw, 3.5rem);
+    align-items: center;
+  }
+  @media (min-width: 900px) {
+    .hero__inner {
+      grid-template-columns: 1.05fr 1fr;
+    }
+  }
+
+  .hero__texte {
+    display: grid;
+    gap: 1.25rem;
+    justify-items: start;
+  }
+  .hero h1 {
+    font-size: clamp(2.35rem, 1.5rem + 3.9vw, 4.4rem);
+    line-height: 1.06;
+    max-width: 12ch;
+  }
+  .hero__lede {
+    font-size: var(--t-md);
+    max-width: 38ch;
+  }
+
+  .statut {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.4rem 0.95rem 0.4rem 0.75rem;
+    border: var(--trait-fin) solid var(--encre);
+    border-radius: var(--r-pilule);
+    background: var(--papier);
+    font-weight: 800;
+    font-size: 0.95rem;
+  }
+  .statut__point {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    border: 2px solid var(--encre);
+    background: #9a9088;
+  }
+  .statut[data-open='true'] .statut__point {
+    background: #7cc576;
+    box-shadow: 0 0 0 0 #7cc57699;
+    animation: statut-pouls 2.4s ease-out infinite;
+  }
+  @keyframes statut-pouls {
+    to {
+      box-shadow: 0 0 0 9px #7cc57600;
+    }
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem 1rem;
+    padding-top: 0.25rem;
+  }
+  .hero__cta {
+    font-size: 1.1rem;
+    min-height: 3.1rem;
+    padding-inline: 1.5em;
+  }
+  .hero__adresse {
+    font-weight: 700;
+    color: var(--encre-douce);
+    font-size: var(--t-sm);
+  }
+
+  .hero__logo {
+    justify-self: center;
+    width: min(100%, 40rem);
+    transform: rotate(1.5deg);
+  }
+  .hero__logo img {
+    width: 100%;
+    height: auto;
+    border: var(--trait) solid var(--encre);
+    border-radius: 22px;
+    box-shadow: 6px 8px 0 var(--encre);
+  }
+
+  @media (max-width: 899.98px) {
+    .hero__logo {
+      order: -1;
+      width: min(100%, 30rem);
+      transform: rotate(-1deg);
+    }
+  }
+
+  /* Pétales (créés par scripts/petales.ts) */
+  .hero__petales {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    container-type: size; /* cqh = hauteur de l'accueil */
+  }
+  .hero__petales :global(.petale) {
+    position: absolute;
+    top: -2rem;
+    width: var(--s);
+    height: calc(var(--s) * 0.78);
+    background: var(--sakura);
+    border: 1.5px solid color-mix(in srgb, var(--sakura-fonce) 70%, transparent);
+    border-radius: 80% 10% 80% 30%;
+    opacity: 0.9;
+    animation: petale-chute var(--d) linear var(--delay) infinite;
+  }
+  @keyframes petale-chute {
+    0% {
+      transform: translate3d(0, 0, 0) rotate(0);
+      opacity: 0;
+    }
+    8% {
+      opacity: 0.9;
+    }
+    50% {
+      transform: translate3d(calc(var(--x) * -0.4), 50cqh, 0) rotate(calc(var(--r) * 0.5));
+    }
+    100% {
+      transform: translate3d(var(--x), 100cqh, 0) rotate(var(--r));
+      opacity: 0.2;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero__petales {
+      display: none;
+    }
+  }
+</style>

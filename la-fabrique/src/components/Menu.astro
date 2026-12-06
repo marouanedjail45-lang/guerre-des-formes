@@ -1,0 +1,214 @@
+---
+// La carte : rendue au build depuis menu.json (le site marche sans base de données),
+// puis rafraîchie depuis Supabase dans le navigateur si c'est configuré.
+// Onglet ouvert au chargement : le moment en cours, sinon brunch le week-end / le soir en semaine.
+import menu from '../data/menu.json';
+import type { MenuItem, Moment } from '../lib/menu';
+import { renderMenu } from '../lib/menu-render';
+
+const items = menu as MenuItem[];
+const TABS: { moment: Moment; label: string }[] = [
+  { moment: 'brunch', label: 'Brunch' },
+  { moment: 'coffee', label: 'Coffee shop' },
+  { moment: 'soir', label: 'Le soir' },
+];
+const STATIC_DEFAULT: Moment = 'brunch';
+---
+
+<section id="carte" class="carte" aria-labelledby="carte-titre" data-carte>
+  <div class="wrap">
+    <div class="carte__tete">
+      <h2 id="carte-titre">La carte</h2>
+      <div class="carte__onglets" role="tablist" aria-label="Moment de la journée">
+        {
+          TABS.map((t) => (
+            <button
+              type="button"
+              role="tab"
+              id={`onglet-${t.moment}`}
+              aria-controls={`carte-${t.moment}`}
+              aria-selected={t.moment === STATIC_DEFAULT ? 'true' : 'false'}
+              tabindex={t.moment === STATIC_DEFAULT ? 0 : -1}
+              data-moment={t.moment}
+            >
+              {t.label}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    {
+      TABS.map((t) => (
+        <div
+          id={`carte-${t.moment}`}
+          role="tabpanel"
+          aria-labelledby={`onglet-${t.moment}`}
+          tabindex="0"
+          class="carte__panneau"
+          data-moment={t.moment}
+          hidden={t.moment !== STATIC_DEFAULT}
+          set:html={renderMenu(items, t.moment)}
+        />
+      ))
+    }
+
+    <p class="carte__note">Prix nets, service compris. Une allergie ? Dites-le nous, on vous dira tout ce qu’il y a dedans.</p>
+  </div>
+</section>
+
+<script>
+  import { initMenuTabs, refreshMenu } from '../scripts/menu';
+  const root = document.querySelector<HTMLElement>('[data-carte]');
+  if (root) {
+    initMenuTabs(root);
+    void refreshMenu(root);
+  }
+</script>
+
+<style>
+  .carte {
+    padding-block: clamp(3.5rem, 8vw, 6.5rem);
+    background: var(--papier);
+    border-block: var(--trait) solid var(--encre);
+  }
+  .carte__tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.25rem 2rem;
+    margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+  }
+
+  .carte__onglets {
+    display: inline-flex;
+    padding: 0.3rem;
+    gap: 0.25rem;
+    border: var(--trait) solid var(--encre);
+    border-radius: var(--r-pilule);
+    background: var(--creme);
+    max-width: 100%;
+  }
+  .carte__onglets [role='tab'] {
+    min-height: 2.75rem;
+    padding: 0.4rem 1.05rem;
+    border: 0;
+    border-radius: var(--r-pilule);
+    background: transparent;
+    font-family: var(--font-titre);
+    font-size: 0.98rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .carte__onglets [role='tab']:hover {
+    background: color-mix(in srgb, var(--sakura) 35%, transparent);
+  }
+  .carte__onglets [role='tab'][aria-selected='true'] {
+    background: var(--sakura);
+    box-shadow: inset 0 0 0 var(--trait-fin) var(--encre);
+  }
+  @media (max-width: 419.98px) {
+    .carte__onglets {
+      display: flex;
+      width: 100%;
+    }
+    .carte__onglets [role='tab'] {
+      flex: 1;
+      padding-inline: 0.5rem;
+      font-size: 0.9rem;
+    }
+  }
+
+  .carte__panneau {
+    columns: 2 22rem;
+    column-gap: clamp(2rem, 5vw, 4.5rem);
+  }
+  .carte__panneau:focus-visible {
+    outline-offset: 8px;
+  }
+  .carte__note {
+    margin-top: 2rem;
+    color: var(--encre-douce);
+    font-size: var(--t-sm);
+  }
+</style>
+
+<style is:global>
+  /* Gabarit partagé avec le rendu navigateur (lib/menu-render.ts) : styles globaux. */
+  .carte-groupe {
+    padding-bottom: 2.25rem;
+  }
+  .carte-groupe__titre {
+    display: inline-block;
+    margin-bottom: 0.9rem;
+    font-size: var(--t-lg);
+    background: linear-gradient(transparent 62%, color-mix(in srgb, var(--sakura) 70%, transparent) 62%);
+    padding-inline: 0.15em;
+    break-after: avoid;
+  }
+  .carte-groupe--entrees .carte-groupe__titre,
+  .carte-groupe--plats .carte-groupe__titre {
+    background-image: linear-gradient(transparent 62%, color-mix(in srgb, var(--calico) 60%, transparent) 62%);
+  }
+  .plats {
+    display: block; /* fragmentable entre les colonnes : espacement sur .plat */
+    padding: 0;
+    list-style: none;
+  }
+  .plat {
+    break-inside: avoid;
+    padding-bottom: 0.95rem;
+  }
+  .plat__ligne {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    max-width: none;
+    font-weight: 800;
+    font-size: 1.05rem;
+    line-height: 1.35;
+  }
+  .plat__points {
+    flex: 1;
+    min-width: 1.5rem;
+    border-bottom: 2.5px dotted color-mix(in srgb, var(--encre) 45%, transparent);
+    transform: translateY(-0.25em);
+  }
+  .plat__prix {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .plat__desc {
+    margin-top: 0.1rem;
+    color: var(--encre-douce);
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+  .plat__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.35rem;
+  }
+  .badge {
+    padding: 0.05rem 0.5rem;
+    border: 1.5px solid var(--encre);
+    border-radius: var(--r-pilule);
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 1.5;
+  }
+  .badge--signature {
+    background: var(--sakura);
+  }
+  .badge--vege {
+    background: #cfe8bf;
+  }
+  .badge--maison {
+    background: color-mix(in srgb, var(--calico) 55%, var(--papier));
+  }
+  .carte__vide {
+    font-weight: 700;
+  }
+</style>

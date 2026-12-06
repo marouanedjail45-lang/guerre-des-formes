@@ -1,0 +1,36 @@
+---
+// Emplacement de la réservation : la Tâche 6 remplace ce contenu par le formulaire.
+import { BUSINESS } from '../lib/seo';
+import { contact } from '../lib/contact';
+---
+
+<section id="reserver" class="reserver" aria-labelledby="reserver-titre">
+  <div class="wrap reserver__inner">
+    <h2 id="reserver-titre">Réserver une table</h2>
+    <p>Brunch du week-end ou dîner : la réservation en ligne arrive ici très bientôt.</p>
+    {
+      contact.phone ? (
+        <p>
+          En attendant, appelez-nous au <a href={contact.phone.href}>{contact.phone.label}</a>.
+        </p>
+      ) : (
+        <p>
+          En attendant, passez nous voir au {BUSINESS.streetAddress}, {BUSINESS.addressLocality}.
+        </p>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .reserver {
+    padding-block: clamp(3.5rem, 8vw, 6rem);
+    background: color-mix(in srgb, var(--calico) 30%, var(--creme));
+    border-top: var(--trait) solid var(--encre);
+  }
+  .reserver__inner {
+    display: grid;
+    gap: 0.9rem;
+    font-size: var(--t-md);
+  }
+</style>

@@ -1,0 +1,349 @@
+---
+// Emplacement photo. Tant qu'il n'y a pas de vraie photo, une illustration dans la palette
+// (même trait d'encre que le logo). Pour passer à la photo : <Visuel src="/photos/x.webp" alt="…" />.
+export type VisuelKind = 'pancakes' | 'latte' | 'salle' | 'mocktail' | 'toast' | 'bourguignon';
+export type Garniture = 'sakura' | 'caramel' | 'matcha';
+
+interface Props {
+  kind: VisuelKind;
+  /** Garniture des pancakes. */
+  garniture?: Garniture;
+  /** Vraie photo : remplace l'illustration. */
+  src?: string;
+  alt: string;
+  /** Couleur de fond de l'illustration. */
+  fond?: 'sakura' | 'ciel' | 'calico' | 'creme';
+  class?: string;
+}
+
+const { kind, garniture = 'sakura', src, alt, fond = 'ciel', class: className } = Astro.props;
+
+const INK = '#2B2420';
+const PATE = '#F8E2B0'; // pâte soufflée
+const DORE = '#DC9758'; // dessus doré
+const DORE_CLAIR = '#EDB574';
+const SW = 6;
+// Identifiant unique et stable d'un build à l'autre (pour les clipPath).
+const counter = globalThis as { __visuelId?: number };
+const uid = `v${(counter.__visuelId = (counter.__visuelId ?? 0) + 1)}`;
+
+// Un pancake soufflé : flanc pâle, dessus doré, base légèrement dorée.
+const pancake = (cx: number, cy: number, rx = 108, ry = 24, h = 42) => ({
+  side: `M ${cx - rx} ${cy} L ${cx - rx} ${cy + h} A ${rx} ${ry} 0 0 0 ${cx + rx} ${cy + h} L ${cx + rx} ${cy} Z`,
+  base: `M ${cx - rx + 4} ${cy + h - 4} A ${rx - 4} ${ry} 0 0 0 ${cx + rx - 4} ${cy + h - 4}`,
+  cx,
+  cy,
+  rx,
+  ry,
+});
+const stack = [pancake(200, 198), pancake(206, 154), pancake(198, 110)];
+
+// Fraise coupée (centrée en 0,0).
+const fraise = 'M 0 -17 C 14 -17 20 -3 14 8 C 9 17 -9 17 -14 8 C -20 -3 -14 -17 0 -17 Z';
+// Fleur de sakura à 5 pétales (centrée en 0,0, rayon ~14).
+const fleur = [0, 72, 144, 216, 288]
+  .map((a) => `<ellipse cx="0" cy="-8" rx="6" ry="9" transform="rotate(${a})" />`)
+  .join('');
+---
+
+<div class:list={['visuel', `visuel--${fond}`, className]}>
+  {
+    src ? (
+      <img src={src} alt={alt} loading="lazy" decoding="async" />
+    ) : (
+      <svg viewBox="0 0 400 300" role="img" aria-label={alt} fill="none" stroke-linejoin="round" stroke-linecap="round">
+        {kind === 'pancakes' && (
+          <g class="visuel__pancakes">
+            {/* assiette */}
+            <ellipse cx="200" cy="256" rx="160" ry="28" fill="#fff" stroke={INK} stroke-width={SW} />
+            <ellipse cx="200" cy="254" rx="122" ry="17" stroke="#E9DCCB" stroke-width="3" />
+            <g class="visuel__pile">
+              {stack.map((p) => (
+                <g>
+                  <path d={p.side} fill={PATE} />
+                  <path d={p.base} stroke={DORE_CLAIR} stroke-width="9" />
+                  <path d={p.side} stroke={INK} stroke-width={SW} />
+                  <ellipse cx={p.cx} cy={p.cy} rx={p.rx} ry={p.ry} fill={DORE} stroke={INK} stroke-width={SW} />
+                  <ellipse cx={p.cx - 10} cy={p.cy - 3} rx={p.rx - 40} ry={p.ry - 12} fill={DORE_CLAIR} />
+                </g>
+              ))}
+              {/* il tremble ! */}
+              <g stroke={INK} stroke-width="4">
+                <path d="M 70 150 q -12 14 0 28" />
+                <path d="M 54 158 q -7 7 0 14" />
+                <path d="M 336 150 q 12 14 0 28" />
+                <path d="M 352 158 q 7 7 0 14" />
+              </g>
+              {garniture === 'sakura' && (
+                <g>
+                  <path
+                    d="M 148 110 C 136 92 158 76 174 84 C 174 62 210 56 220 76 C 238 66 262 84 250 106 C 236 120 166 122 148 110 Z"
+                    fill="#fff"
+                    stroke={INK}
+                    stroke-width={SW}
+                  />
+                  <path d="M 178 98 q 20 -10 40 -2" stroke="#E9DCCB" stroke-width="4" />
+                  <g transform="translate(128 112) rotate(-18)">
+                    <path d={fraise} fill="#E8546B" stroke={INK} stroke-width="5" />
+                    <path d="M 0 -9 C 7 -9 10 -2 7 4 C 4 9 -4 9 -7 4 C -10 -2 -7 -9 0 -9 Z" fill="#F7A9B6" />
+                  </g>
+                  <g transform="translate(268 108) rotate(20)">
+                    <path d={fraise} fill="#E8546B" stroke={INK} stroke-width="5" />
+                    <path d="M 0 -9 C 7 -9 10 -2 7 4 C 4 9 -4 9 -7 4 C -10 -2 -7 -9 0 -9 Z" fill="#F7A9B6" />
+                  </g>
+                  <g transform="translate(206 60) rotate(8)">
+                    <path d={fraise} fill="#E8546B" stroke={INK} stroke-width="5" />
+                    <path d="M -8 -16 l 8 -9 l 8 9" stroke="#5E9B4E" stroke-width="5" />
+                  </g>
+                  <g transform="translate(244 74) scale(0.8)" fill="#F6B8C8" stroke={INK} stroke-width="3" set:html={fleur} />
+                  <circle cx="244" cy="74" r="3" fill="#E07A98" />
+                </g>
+              )}
+              {garniture === 'caramel' && (
+                <g>
+                  <path
+                    d="M 108 106 C 128 84 272 84 292 106 C 294 114 288 120 282 118 L 282 136 Q 276 146 270 136 L 270 122 C 248 130 226 132 212 132 L 212 152 Q 205 162 198 152 L 198 132 C 168 130 146 126 132 120 L 132 130 Q 125 138 119 128 Z"
+                    fill="#C9773A"
+                    stroke={INK}
+                    stroke-width={SW}
+                  />
+                  <path d="M 150 102 q 30 -10 64 -6" stroke="#E5A267" stroke-width="5" />
+                  {[
+                    [160, 92],
+                    [198, 80],
+                    [238, 92],
+                  ].map(([x, y]) => (
+                    <g>
+                      <ellipse cx={x} cy={y} rx="20" ry="13" fill="#FBE7A1" stroke={INK} stroke-width="5" />
+                      <g fill="#C9A35A">
+                        <circle cx={x - 5} cy={y - 2} r="2" />
+                        <circle cx={x + 5} cy={y - 2} r="2" />
+                        <circle cx={x} cy={y + 4} r="2" />
+                      </g>
+                    </g>
+                  ))}
+                  <g fill="#fff" opacity=".9">
+                    <circle cx="276" cy="100" r="2.5" />
+                    <circle cx="124" cy="104" r="2.5" />
+                  </g>
+                </g>
+              )}
+              {garniture === 'matcha' && (
+                <g>
+                  <path
+                    d="M 146 110 C 134 92 156 76 172 84 C 172 62 210 56 220 76 C 238 66 264 84 252 106 C 238 120 164 122 146 110 Z"
+                    fill="#A8C77A"
+                    stroke={INK}
+                    stroke-width={SW}
+                  />
+                  <path d="M 176 98 q 20 -10 40 -2" stroke="#C9DEA4" stroke-width="4" />
+                  {[
+                    [130, 110],
+                    [270, 104],
+                    [204, 62],
+                  ].map(([x, y]) => (
+                    <g fill="#D64561" stroke={INK} stroke-width="4">
+                      <circle cx={x - 6} cy={y} r="7" />
+                      <circle cx={x + 6} cy={y} r="7" />
+                      <circle cx={x} cy={y - 9} r="7" />
+                      <circle cx={x} cy={y + 8} r="7" />
+                    </g>
+                  ))}
+                  {[
+                    [158, 120],
+                    [246, 120],
+                    [232, 72],
+                  ].map(([x, y]) => (
+                    <g>
+                      <circle cx={x} cy={y} r="9" fill="#4B5D9B" stroke={INK} stroke-width="4" />
+                      <path d={`M ${x - 3} ${y - 3} l 3 3 l 3 -3`} stroke="#B9C4EA" stroke-width="2.5" />
+                    </g>
+                  ))}
+                  <path d="M 178 66 c -16 -14 -30 -6 -30 -6 c 8 12 18 14 30 6 Z" fill="#6FA55A" stroke={INK} stroke-width="4" />
+                </g>
+              )}
+            </g>
+          </g>
+        )}
+
+        {kind === 'latte' && (
+          <g>
+            <ellipse cx="200" cy="248" rx="140" ry="26" fill="#fff" stroke={INK} stroke-width={SW} />
+            <ellipse cx="200" cy="244" rx="80" ry="12" stroke="#E9DCCB" stroke-width="4" />
+            <path d="M 290 150 C 344 140 344 210 286 206" stroke={INK} stroke-width="22" />
+            <path d="M 290 150 C 344 140 344 210 286 206" stroke="#fff" stroke-width="10" />
+            <path d="M 106 128 L 118 212 C 124 244 276 244 282 212 L 294 128 Z" fill="#fff" stroke={INK} stroke-width={SW} />
+            <ellipse cx="200" cy="128" rx="94" ry="24" fill="#B9794A" stroke={INK} stroke-width={SW} />
+            <path
+              d="M 200 144 C 170 128 168 108 186 106 C 194 105 198 110 200 116 C 202 110 206 105 214 106 C 232 108 230 128 200 144 Z"
+              fill="#F6E7D2"
+            />
+            <path d="M 150 210 q 50 18 100 0" stroke="#F6B8C8" stroke-width="7" />
+            <g stroke={INK} stroke-width="5">
+              <path d="M 166 86 c -12 -14 12 -22 0 -40" />
+              <path d="M 200 80 c -12 -14 12 -22 0 -40" />
+              <path d="M 234 86 c -12 -14 12 -22 0 -40" />
+            </g>
+          </g>
+        )}
+
+        {kind === 'mocktail' && (
+          <g>
+            <path d="M 236 44 L 210 196" stroke={INK} stroke-width="16" />
+            <path d="M 236 44 L 210 196" stroke="#fff" stroke-width="7" stroke-dasharray="10 10" />
+            <path d="M 142 92 L 154 254 C 156 266 244 266 246 254 L 258 92 Z" fill="#fff" stroke={INK} stroke-width={SW} />
+            <path d="M 148 130 L 156 252 C 158 260 242 260 244 252 L 252 130 Z" fill="#F6B8C8" />
+            <path d="M 152 188 L 156 252 C 158 260 242 260 244 252 L 248 188 Z" fill="#EE95AE" />
+            <path d="M 142 92 L 154 254 C 156 266 244 266 246 254 L 258 92 Z" stroke={INK} stroke-width={SW} />
+            <rect x="166" y="138" width="30" height="30" rx="6" fill="#ffffff99" stroke={INK} stroke-width="4" transform="rotate(-12 181 153)" />
+            <rect x="204" y="160" width="28" height="28" rx="6" fill="#ffffff99" stroke={INK} stroke-width="4" transform="rotate(14 218 174)" />
+            <g transform="translate(262 96)">
+              <circle r="34" fill="#F7D24A" stroke={INK} stroke-width={SW} />
+              <circle r="24" fill="#FBE68A" />
+              {[0, 60, 120, 180, 240, 300].map((a) => (
+                <path d="M 0 0 L 0 -22" stroke="#F7D24A" stroke-width="4" transform={`rotate(${a})`} />
+              ))}
+            </g>
+            <g fill="#F6B8C8" stroke={INK} stroke-width="3">
+              <g transform="translate(96 84) rotate(-20) scale(0.9)" set:html={fleur} />
+              <g transform="translate(318 206) rotate(15) scale(0.75)" set:html={fleur} />
+            </g>
+          </g>
+        )}
+
+        {kind === 'toast' && (
+          <g>
+            <defs>
+              <clipPath id={`${uid}-g`}>
+                <path d="M 190 84 L 190 250 L 58 250 Z" />
+              </clipPath>
+              <clipPath id={`${uid}-d`}>
+                <path d="M 210 84 L 210 250 L 342 250 Z" />
+              </clipPath>
+            </defs>
+            <ellipse cx="200" cy="258" rx="160" ry="24" fill="#fff" stroke={INK} stroke-width={SW} />
+            {/* un toast coupé en deux : la tranche montre l'œuf, le fromage et le chou */}
+            {[
+              ['g', 'rotate(-4 124 250)', 'M 190 84 L 190 250 L 58 250 Z'],
+              ['d', 'rotate(4 276 250)', 'M 210 84 L 210 250 L 342 250 Z'],
+            ].map(([side, tr, d]) => (
+              <g transform={tr}>
+                <path d={d} fill="#C98A4E" />
+                <g clip-path={`url(#${uid}-${side})`}>
+                  <path d={d} fill="#F8E2B0" stroke="#C98A4E" stroke-width="22" />
+                  <rect x="40" y="168" width="320" height="14" fill="#8DBE6A" />
+                  <rect x="40" y="182" width="320" height="12" fill="#fff" />
+                  <rect x="40" y="194" width="320" height="22" fill="#F7C94A" />
+                  <rect x="40" y="216" width="320" height="10" fill="#FBE68A" />
+                </g>
+                <path d={d} stroke={INK} stroke-width={SW} />
+              </g>
+            ))}
+            <g fill="#F6B8C8" stroke={INK} stroke-width="3">
+              <g transform="translate(322 92) rotate(12) scale(0.85)" set:html={fleur} />
+            </g>
+          </g>
+        )}
+
+        {kind === 'bourguignon' && (
+          <g>
+            <g stroke={INK} stroke-width="5">
+              <path d="M 160 70 c -12 -14 12 -22 0 -40" />
+              <path d="M 200 62 c -12 -14 12 -22 0 -40" />
+              <path d="M 240 70 c -12 -14 12 -22 0 -40" />
+            </g>
+            <path d="M 64 130 h -26 M 336 130 h 26" stroke={INK} stroke-width="14" />
+            <path d="M 70 118 C 70 270 330 270 330 118 Z" fill="#E07A98" stroke={INK} stroke-width={SW} />
+            <path d="M 96 168 C 120 226 280 226 304 168" stroke="#F6B8C8" stroke-width="8" />
+            <ellipse cx="200" cy="118" rx="132" ry="30" fill="#7A3E26" stroke={INK} stroke-width={SW} />
+            <g stroke={INK} stroke-width="4">
+              <rect x="128" y="102" width="34" height="26" rx="9" fill="#5B2C1B" transform="rotate(-10 145 115)" />
+              <rect x="214" y="98" width="36" height="26" rx="9" fill="#5B2C1B" transform="rotate(8 232 111)" />
+              <circle cx="186" cy="124" r="11" fill="#F4A26B" />
+              <circle cx="268" cy="126" r="10" fill="#F4A26B" />
+              <circle cx="110" cy="122" r="8" fill="#F4A26B" />
+            </g>
+            <g fill="#6FA55A">
+              <circle cx="200" cy="106" r="4" />
+              <circle cx="166" cy="130" r="3.5" />
+              <circle cx="244" cy="128" r="3.5" />
+              <circle cx="290" cy="112" r="3.5" />
+            </g>
+          </g>
+        )}
+
+        {kind === 'salle' && (
+          <g>
+            {/* fenêtre en arche sur le ciel, branche de cerisier */}
+            <path d="M 112 220 L 112 96 C 112 36 288 36 288 96 L 288 220 Z" fill="#CFE8FA" stroke={INK} stroke-width={SW} />
+            <path d="M 200 44 L 200 220 M 112 132 L 288 132" stroke={INK} stroke-width="5" />
+            <path d="M 300 64 C 250 80 214 92 160 126" stroke="#6B4A3A" stroke-width="7" />
+            <path d="M 236 86 C 232 104 238 116 246 124" stroke="#6B4A3A" stroke-width="5" />
+            <g fill="#F6B8C8" stroke={INK} stroke-width="2.5">
+              {[
+                [282, 70, 0.7],
+                [252, 80, 0.8],
+                [226, 92, 0.65],
+                [196, 106, 0.75],
+                [166, 122, 0.6],
+                [246, 124, 0.7],
+                [264, 98, 0.55],
+              ].map(([x, y, s]) => (
+                <g transform={`translate(${x} ${y}) scale(${s})`} set:html={fleur} />
+              ))}
+            </g>
+            {/* suspension */}
+            <path d="M 60 0 L 60 40" stroke={INK} stroke-width="4" />
+            <path d="M 36 66 C 36 36 84 36 84 66 Z" fill="#F4A26B" stroke={INK} stroke-width="5" />
+            <ellipse cx="60" cy="70" rx="9" ry="5" fill="#FBE68A" />
+            {/* rebord, table ronde et deux tasses */}
+            <path d="M 92 222 L 308 222" stroke={INK} stroke-width="8" />
+            <ellipse cx="200" cy="244" rx="96" ry="16" fill="#E3B98C" stroke={INK} stroke-width={SW} />
+            <path d="M 200 260 L 200 290" stroke={INK} stroke-width="8" />
+            <path d="M 172 290 L 228 290" stroke={INK} stroke-width="8" />
+            <g stroke={INK} stroke-width="4">
+              <path d="M 160 222 L 164 240 L 186 240 L 190 222 Z" fill="#fff" />
+              <path d="M 214 222 L 218 240 L 240 240 L 244 222 Z" fill="#fff" />
+            </g>
+            <path d="M 175 214 c -6 -6 6 -10 0 -18 M 229 214 c -6 -6 6 -10 0 -18" stroke={INK} stroke-width="3" />
+            {/* plante */}
+            <path d="M 334 290 L 338 254 L 370 254 L 374 290 Z" fill="#F4A26B" stroke={INK} stroke-width="5" />
+            <path d="M 20 292 L 380 292" stroke={INK} stroke-width="4" opacity=".35" />
+            <path d="M 354 254 C 340 220 330 206 318 200 M 354 254 C 358 222 368 206 382 198 M 354 254 L 354 210" stroke="#5E9B4E" stroke-width="6" />
+          </g>
+        )}
+      </svg>
+    )
+  }
+</div>
+
+<style>
+  .visuel {
+    --fond: var(--ciel);
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background-color: var(--fond);
+    /* petits pois, comme une nappe de salon de thé */
+    background-image: radial-gradient(color-mix(in srgb, var(--encre) 9%, transparent) 1.6px, transparent 1.8px);
+    background-size: 18px 18px;
+  }
+  .visuel--sakura {
+    --fond: color-mix(in srgb, var(--sakura) 55%, var(--papier));
+  }
+  .visuel--calico {
+    --fond: color-mix(in srgb, var(--calico) 40%, var(--papier));
+  }
+  .visuel--creme {
+    --fond: var(--creme);
+  }
+  .visuel svg,
+  .visuel img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .visuel svg {
+    padding: 5% 4% 2%;
+  }
+</style>

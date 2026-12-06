@@ -1,0 +1,47 @@
+---
+import Base from './Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+---
+
+<Base title={`${title} · La Fabrique`} description={description}>
+  <Header slot="header" />
+  <article class="legal wrap">
+    <h1>{title}</h1>
+    <slot />
+    <p class="legal__retour"><a href="/">Retour à l’accueil</a></p>
+  </article>
+  <Footer slot="footer" />
+</Base>
+
+<style>
+  .legal {
+    display: grid;
+    gap: 1rem;
+    max-width: 46rem;
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  }
+  .legal h1 {
+    font-size: var(--t-xl);
+    margin-bottom: 0.5rem;
+  }
+  .legal :global(h2) {
+    font-size: var(--t-md);
+    margin-top: 1.25rem;
+  }
+  .legal :global(ul) {
+    padding-left: 1.25rem;
+    display: grid;
+    gap: 0.3rem;
+  }
+  .legal__retour {
+    margin-top: 1.5rem;
+    font-weight: 800;
+  }
+</style>

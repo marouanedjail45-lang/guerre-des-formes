@@ -1,0 +1,144 @@
+---
+import menu from '../data/menu.json';
+import { formatPrice, type MenuItem } from '../lib/menu';
+import Visuel, { type Garniture } from './Visuel.astro';
+
+const pancakes = (menu as MenuItem[]).filter((i) => i.category === 'sucre' && i.signature && /pancake/i.test(i.name));
+const LOOKS: { garniture: Garniture; fond: 'sakura' | 'calico' | 'ciel' }[] = [
+  { garniture: 'sakura', fond: 'sakura' },
+  { garniture: 'caramel', fond: 'calico' },
+  { garniture: 'matcha', fond: 'ciel' },
+];
+---
+
+<section id="pancakes" class="pancakes" aria-labelledby="pancakes-titre">
+  <div class="wrap">
+    <header class="pancakes__tete">
+      <h2 id="pancakes-titre">Nos pancakes fluffy</h2>
+      <p class="pancakes__intro">
+        Hauts comme trois pommes, légers comme un nuage. La pâte est montée à la minute, puis les pancakes cuisent
+        doucement, à couvert, jusqu’à gonfler.
+      </p>
+      <p class="pancakes__attente">Cuits à la commande, soufflés et tremblotants — comptez une vingtaine de minutes.</p>
+    </header>
+
+    <ul class="pancakes__liste" role="list">
+      {
+        pancakes.map((p, i) => {
+          const look = LOOKS[i % LOOKS.length];
+          return (
+            <li class="pancake">
+              <Visuel kind="pancakes" garniture={look.garniture} fond={look.fond} alt={`Illustration : ${p.name}`} />
+              <div class="pancake__texte">
+                <h3>{p.name.replace(/^Pancakes\s+/, '')}</h3>
+                <p>{p.description}</p>
+                <p class="pancake__prix">{formatPrice(p.price_cents)}</p>
+              </div>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .pancakes {
+    padding-block: clamp(2.5rem, 5vw, 4rem) clamp(3.5rem, 8vw, 6.5rem);
+  }
+  .pancakes__tete {
+    display: grid;
+    gap: 0.9rem;
+    margin-bottom: clamp(2rem, 5vw, 3.25rem);
+  }
+  .pancakes__intro {
+    font-size: var(--t-md);
+    max-width: 46ch;
+  }
+  .pancakes__attente {
+    justify-self: start;
+    max-width: none;
+    padding: 0.5rem 1rem;
+    border-left: 6px solid var(--sakura-fonce);
+    background: var(--papier);
+    font-weight: 800;
+    border-radius: 0 var(--r-doux) var(--r-doux) 0;
+  }
+
+  .pancakes__liste {
+    display: grid;
+    gap: clamp(1.75rem, 3vw, 2.5rem);
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 760px) {
+    .pancakes__liste {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .pancake {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    border: var(--trait) solid var(--encre);
+    border-radius: 20px;
+    background: var(--papier);
+    box-shadow: var(--ombre-sticker);
+    overflow: hidden;
+  }
+  .pancake :global(.visuel) {
+    border-bottom: var(--trait) solid var(--encre);
+  }
+  @media (min-width: 760px) {
+    .pancake:nth-child(1) {
+      transform: rotate(-1.2deg);
+    }
+    .pancake:nth-child(2) {
+      transform: translateY(1.25rem) rotate(0.8deg);
+    }
+    .pancake:nth-child(3) {
+      transform: rotate(-0.6deg);
+    }
+  }
+  .pancake__texte {
+    display: grid;
+    align-content: start;
+    gap: 0.4rem;
+    padding: 1.1rem 1.25rem 1.3rem;
+  }
+  .pancake h3 {
+    font-size: var(--t-md);
+  }
+  .pancake__prix {
+    font-family: var(--font-titre);
+    font-size: 1.15rem;
+    padding-top: 0.2rem;
+  }
+
+  /* Au survol, la pile tremble : c'est tout l'intérêt d'un pancake soufflé. */
+  .pancake :global(.visuel__pile) {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+  .pancake:hover :global(.visuel__pile) {
+    animation: tremble 700ms ease-in-out;
+  }
+  @keyframes tremble {
+    0%,
+    100% {
+      transform: scale(1, 1);
+    }
+    20% {
+      transform: scale(1.04, 0.95);
+    }
+    40% {
+      transform: scale(0.97, 1.04) skewX(-1.5deg);
+    }
+    60% {
+      transform: scale(1.02, 0.98) skewX(1deg);
+    }
+    80% {
+      transform: scale(0.995, 1.01);
+    }
+  }
+</style>

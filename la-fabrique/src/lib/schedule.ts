@@ -12,7 +12,7 @@ const SLOT_STEP_MIN = 30;
 const LAST_SLOT_BEFORE_CLOSE_MIN = 60;
 
 const DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-const LABELS: Record<Service, string> = { coffee: 'Coffee shop', brunch: 'Brunch', soir: 'Le soir' };
+export const LABELS: Record<Service, string> = { coffee: 'Coffee shop', brunch: 'Brunch', soir: 'Le soir' };
 
 function dayOfWeek(date: string): number {
   return new Date(`${date}T12:00:00Z`).getUTCDay(); // 0 = dimanche
@@ -32,7 +32,7 @@ const fromMin = (n: number): string =>
   `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
 
 /** '16:00' -> '16h', '22:30' -> '22h30' */
-const fmt = (t: string): string => {
+export const fmt = (t: string): string => {
   const [h, m] = t.split(':');
   return `${Number(h)}h${m === '00' ? '' : m}`;
 };

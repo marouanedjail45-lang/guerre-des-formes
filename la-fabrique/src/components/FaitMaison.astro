@@ -1,0 +1,62 @@
+---
+import Chat from './Chat.astro';
+import Visuel from './Visuel.astro';
+---
+
+<section id="fait-maison" class="fait-maison ledge" aria-labelledby="fait-maison-titre">
+  <Chat class="ledge__chat" size={118} />
+  <div class="wrap fait-maison__inner">
+    <div class="fait-maison__texte">
+      <h2 id="fait-maison-titre">Le fait maison</h2>
+      <p>
+        Chez nous, « maison » n’est pas une étiquette. La pâte à pancakes est montée à la minute, le bourguignon
+        mijote des heures, le tiramisu se prépare la veille et les mocktails sont pressés derrière le comptoir.
+      </p>
+      <p>
+        On cuisine en petite quantité, avec les produits de saison quand on peut. Quand ce n’est pas nous qui
+        l’avons fait, on ne fait pas semblant : cherchez le petit badge <span class="badge badge--maison">Maison</span> sur la carte.
+      </p>
+    </div>
+    <figure class="fait-maison__visuel">
+      <Visuel kind="bourguignon" fond="creme" alt="Illustration : une cocotte de bœuf bourguignon qui fume" />
+    </figure>
+  </div>
+</section>
+
+<style>
+  .fait-maison {
+    margin-top: 5.5rem;
+    padding-block: clamp(3.5rem, 8vw, 6rem);
+    background: color-mix(in srgb, var(--sakura) 38%, var(--creme));
+    border-bottom: var(--trait) solid var(--encre);
+  }
+  .fait-maison__inner {
+    display: grid;
+    gap: 2rem;
+    align-items: center;
+  }
+  @media (min-width: 820px) {
+    .fait-maison__inner {
+      grid-template-columns: 1.2fr 1fr;
+      gap: 4rem;
+    }
+  }
+  .fait-maison__texte {
+    display: grid;
+    gap: 1rem;
+    font-size: var(--t-md);
+  }
+  .fait-maison__texte .badge {
+    font-size: 0.85rem;
+    vertical-align: 0.1em;
+  }
+  .fait-maison__visuel {
+    border: var(--trait) solid var(--encre);
+    border-radius: 50% 50% 22px 22px / 34% 34% 22px 22px;
+    overflow: hidden;
+    box-shadow: var(--ombre-sticker);
+    max-width: 30rem;
+    justify-self: center;
+    width: 100%;
+  }
+</style>

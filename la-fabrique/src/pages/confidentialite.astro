@@ -1,0 +1,52 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { BUSINESS } from '../lib/seo';
+---
+
+<Legal
+  title="Politique de confidentialité"
+  description="Comment La Fabrique utilise les informations données lors d’une réservation, et combien de temps elle les garde."
+>
+  <p>
+    En bref : nous demandons seulement ce qu’il faut pour vous garder une table, nous ne nous en servons pour rien
+    d’autre, et nous l’effaçons 12 mois après votre venue.
+  </p>
+
+  <h2>Responsable du traitement</h2>
+  <p>
+    La Fabrique, {BUSINESS.streetAddress}, {BUSINESS.postalCode} {BUSINESS.addressLocality}. Contact : [à compléter]
+  </p>
+
+  <h2>Ce que nous collectons</h2>
+  <p>Lorsque vous réservez : votre nom, votre e-mail, votre téléphone, le nombre de personnes, la date et l’heure, et la note que vous ajoutez éventuellement.</p>
+
+  <h2>Pourquoi</h2>
+  <p>
+    Uniquement pour gérer votre réservation : la confirmer, vous prévenir en cas d’imprévu et vous permettre de
+    l’annuler. Pas de newsletter, pas de publicité, pas de revente. Base légale : les mesures prises à votre demande
+    avant votre venue (article 6.1.b du RGPD).
+  </p>
+
+  <h2>Combien de temps</h2>
+  <p>Vos données sont supprimées 12 mois après la date de votre visite.</p>
+
+  <h2>Qui y a accès</h2>
+  <ul>
+    <li>L’équipe de La Fabrique.</li>
+    <li>Nos prestataires techniques, qui les traitent pour notre compte : Supabase (base de données), Resend (envoi des e-mails de confirmation), Netlify (hébergement du site).</li>
+  </ul>
+
+  <h2>Cookies et traceurs</h2>
+  <p>
+    Ce site n’utilise aucun cookie de suivi ni outil de mesure d’audience. Le plan d’accès est affiché par
+    OpenStreetMap : il est chargé depuis leurs serveurs, qui reçoivent donc votre adresse IP comme pour toute page web.
+  </p>
+
+  <h2>Vos droits</h2>
+  <p>
+    Vous pouvez demander à consulter, corriger ou effacer vos données, ou vous opposer à leur traitement, en écrivant à
+    [à compléter]. Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL (cnil.fr).
+  </p>
+
+  <p>Dernière mise à jour : [à compléter]</p>
+</Legal>

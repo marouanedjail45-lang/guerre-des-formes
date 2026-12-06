@@ -1,6 +1,7 @@
 // Données structurées (JSON-LD) du restaurant. Les horaires viennent de windowsFor :
 // une seule source de vérité pour le site, les réservations et Google.
 import { windowsFor } from './schedule';
+import { REFERENCE_WEEK } from './hours';
 
 export const SITE_URL = 'https://lafabrique-saintetienne.fr'; // provisoire, cf. astro.config.mjs
 
@@ -19,8 +20,6 @@ const DAY_URI = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday
   (d) => `https://schema.org/${d}`,
 );
 
-/** Une semaine type (lundi 7 → dimanche 13 décembre 2026) suffit : les horaires sont hebdomadaires. */
-const REFERENCE_WEEK = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
 
 export function openingHoursSpecification() {
   return REFERENCE_WEEK.flatMap((date) => {

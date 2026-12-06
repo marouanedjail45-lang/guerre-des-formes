@@ -1,0 +1,132 @@
+---
+import Chat from './Chat.astro';
+import { momentSummary } from '../lib/hours';
+import type { Service } from '../lib/schedule';
+
+const MOMENTS: { service: Service; titre: string; ambiance: string; resa: boolean }[] = [
+  {
+    service: 'brunch',
+    titre: 'Brunch',
+    ambiance: 'Pancakes, Korean toasts, salé maison et grandes boissons : on prend son temps.',
+    resa: true,
+  },
+  {
+    service: 'coffee',
+    titre: 'Coffee shop',
+    ambiance: 'La pause de l’après-midi : un latte gourmand, une douceur, un coin près de la fenêtre.',
+    resa: false,
+  },
+  {
+    service: 'soir',
+    titre: 'Le soir',
+    ambiance: 'Lumière tamisée, plats mijotés, tiramisu maison et mocktails pour finir.',
+    resa: true,
+  },
+];
+const moments = MOMENTS.map((m) => ({ ...m, horaires: momentSummary(m.service) }));
+---
+
+<section id="moments" class="moments ledge" aria-labelledby="moments-titre">
+  <Chat class="ledge__chat ledge__chat--left" size={128} />
+  <div class="wrap">
+    <h2 id="moments-titre">Trois moments</h2>
+    <p class="moments__intro">Le même salon, trois ambiances selon l’heure. Fermé le lundi.</p>
+    <ul class="moments__liste" role="list">
+      {
+        moments.map((m) => (
+          <li class:list={['moment', `moment--${m.service}`]}>
+            <h3>{m.titre}</h3>
+            <dl class="moment__horaires">
+              {m.horaires.map((h) => (
+                <div>
+                  <dt>{h.days}</dt>
+                  <dd>{h.hours}</dd>
+                </div>
+              ))}
+            </dl>
+            <p>{m.ambiance}</p>
+            <p class="moment__resa">{m.resa ? 'Sur réservation ou en passant' : 'Sans réservation, on vous attend'}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .moments {
+    background: var(--ciel);
+    padding-block: clamp(3.5rem, 8vw, 6rem);
+    margin-top: 5rem;
+  }
+  .moments__intro {
+    margin-top: 0.6rem;
+    font-size: var(--t-md);
+  }
+  .moments__liste {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: clamp(1.75rem, 4vw, 2.75rem);
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 820px) {
+    .moments__liste {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .moment {
+    display: grid;
+    align-content: start;
+    gap: 0.85rem;
+    padding: 1.4rem 1.4rem 1.5rem;
+    border: var(--trait) solid var(--encre);
+    border-radius: 20px;
+    background: var(--papier);
+  }
+  .moment h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .moment h3::before {
+    content: '';
+    width: 1.1rem;
+    height: 1.1rem;
+    border: var(--trait-fin) solid var(--encre);
+    border-radius: 50%;
+    background: var(--pastille);
+    flex: none;
+  }
+  .moment--brunch {
+    --pastille: var(--calico);
+  }
+  .moment--coffee {
+    --pastille: var(--sakura);
+  }
+  .moment--soir {
+    --pastille: #6d5a8c;
+  }
+  .moment__horaires {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: var(--r-doux);
+    background: var(--creme);
+  }
+  .moment__horaires dt {
+    font-weight: 700;
+    font-size: var(--t-sm);
+    color: var(--encre-douce);
+  }
+  .moment__horaires dd {
+    font-family: var(--font-titre);
+    font-size: 1.2rem;
+    white-space: nowrap;
+  }
+  .moment__resa {
+    font-size: var(--t-sm);
+    font-weight: 800;
+    color: var(--encre-douce);
+  }
+</style>
