@@ -87,7 +87,10 @@ export function openStatus(d: Date): { open: boolean; label: string } {
   }
 
   const later = today.find((w) => toMin(w.open) > now);
-  if (later) return { open: false, label: `Fermé · Réouvre à ${fmt(later.open)}` };
+  if (later) {
+    const alreadyClosed = today.some((w) => toMin(w.close) <= now);
+    return { open: false, label: `Fermé · ${alreadyClosed ? 'Réouvre' : 'Ouvre'} à ${fmt(later.open)}` };
+  }
 
   for (let i = 1; i <= 7; i++) {
     const next = addDays(date, i);

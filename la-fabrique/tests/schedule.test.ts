@@ -39,6 +39,10 @@ describe('openStatus', () => {
     expect(openStatus(new Date('2026-12-12T10:00:00Z'))).toMatchObject({ open: true, label: 'Ouvert · Brunch jusqu’à 15h' }));
   it('soir with half hour', () =>
     expect(openStatus(new Date('2026-12-08T19:30:00+01:00'))).toEqual({ open: true, label: 'Ouvert · Le soir jusqu’à 22h30' }));
+  it('before first opening (Tue)', () =>
+    expect(openStatus(new Date('2026-12-08T10:00:00+01:00'))).toEqual({ open: false, label: 'Fermé · Ouvre à 16h' }));
+  it('before first opening (Sun 00:30)', () =>
+    expect(openStatus(new Date('2026-12-13T00:30:00+01:00'))).toEqual({ open: false, label: 'Fermé · Ouvre à 11h' }));
   it('demain', () =>
     expect(openStatus(new Date('2026-12-07T12:00:00+01:00'))).toEqual({ open: false, label: 'Fermé · Ouvre demain à 16h' }));
 });
