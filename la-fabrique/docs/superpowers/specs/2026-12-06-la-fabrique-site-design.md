@@ -42,7 +42,7 @@ Le site doit :
   | Brunch | fermé | — | 11h – 15h |
   | Coffee shop | fermé | 16h – 19h | — |
   | Le soir (restaurant) | fermé | 19h – 22h30 | 17h – 23h |
-  _(Lundi fermé : supposé, à confirmer.)_
+  _(Lundi fermé : confirmé.)_
 - Coûts récurrents quasi nuls : offres gratuites (Netlify, Supabase, Resend) + un nom de domaine (~10 €/an).
 - Le gérant n'est pas développeur : tout ce qui change souvent se gère depuis l'espace privé.
 
@@ -55,6 +55,8 @@ Le site doit :
 | 3. Service tiers (TheFork, Zenchef) | Fiable, visibilité | Abonnement/commission, apparence imposée |
 
 **Choisi par le gérant : approche 2.**
+
+_Design validé par le gérant le 2026-12-06._
 
 ## 5. Le site public (une page qui défile)
 
@@ -124,7 +126,7 @@ signature sont des propositions à remplacer.
 **Boissons**
 - 4 mocktails maison — 6,50 € (ex. Sakura Spritz, Yuzu Mojito, Pêche Basilic, Fruits Rouges Gingembre)
 - 4 cafés gourmands — 5,50 € (ex. Latte Caramel Beurre Salé, Matcha Latte, Mocha Noisette, Chaï Latte)
-  _(À confirmer : « café gourmand » = boisson café gourmande, ou café + mignardises ?)_
+  _(Confirmé : ce sont des boissons café gourmandes, sans mignardises.)_
 - Classiques : expresso 2,00 € · allongé 2,20 € · cappuccino 3,80 € · chocolat chaud 4,00 € ·
   thé 3,50 € · jus de fruits 3,50 € · sodas 3,50 € · eau plate/gazeuse 50cl 3,00 €
 
