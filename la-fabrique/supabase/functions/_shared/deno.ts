@@ -2,6 +2,7 @@
 // Exclu de tsc (globals Deno, imports npm:) avec les index.ts : voir tsconfig.json.
 // @ts-nocheck — fichier Deno uniquement.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { serviceKey } from './env.ts';
 import { createRateLimiter } from './rate-limit.ts';
 import type { Deps, OutgoingEmail } from './handlers.ts';
 
@@ -13,7 +14,7 @@ const required = (k: string): string => {
 };
 
 export function makeDeps(limit: number): Deps {
-  const supabase = createClient(required('SUPABASE_URL'), required('SUPABASE_SERVICE_ROLE_KEY'), {
+  const supabase = createClient(required('SUPABASE_URL'), serviceKey(env), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const resendKey = env('RESEND_API_KEY');
