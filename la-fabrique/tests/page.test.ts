@@ -122,3 +122,17 @@ describe('page d’annulation', () => {
     for (const e of ['confirmer', 'annulee', 'deja', 'invalide', 'indisponible']) expect(p).toContain(`data-etat="${e}"`);
   });
 });
+
+describe('espace gérant', () => {
+  const p = read('gerant/index.html');
+  it('est construit, non indexé, hors sitemap', () => {
+    expect(p).toContain('<title>Espace gérant · La Fabrique</title>');
+    expect(p).toMatch(/<meta name="robots" content="noindex/);
+    expect(read('sitemap-0.xml')).not.toContain('/gerant');
+  });
+  it('prévoit le message « non configuré », la connexion et les six rubriques', () => {
+    expect(p).toContain('Espace gérant non configuré');
+    expect(p).toContain('data-connexion');
+    for (const o of ['jour', 'avenir', 'ajouter', 'fermetures', 'carte', 'reglages']) expect(p).toContain(`data-onglet="${o}"`);
+  });
+});

@@ -7,7 +7,7 @@ import { BUSINESS } from '../lib/seo';
 import { contact } from '../lib/contact';
 import { supabaseConfig } from '../lib/supabase';
 
-const MAX_PARTY = 8; // comme settings.max_party (au-delà, create_reservation refuse de toute façon)
+const MAX_PARTY = 8; // valeur par défaut de settings.max_party ; le script lit la vraie au chargement
 const enLigne = supabaseConfig() !== null;
 const adresse = `${BUSINESS.streetAddress}, ${BUSINESS.addressLocality}`;
 ---
@@ -62,7 +62,7 @@ const adresse = `${BUSINESS.streetAddress}, ${BUSINESS.addressLocality}`;
                   </button>
                 </div>
                 <p class="etape__aide">
-                  Plus de {MAX_PARTY} ?{' '}
+                  Plus de <span data-max-party-label>{MAX_PARTY}</span> ?{' '}
                   {contact.phone ? (
                     <>
                       Appelez-nous au <a href={contact.phone.href}>{contact.phone.label}</a>, on s’organise.

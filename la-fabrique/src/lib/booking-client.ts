@@ -59,6 +59,18 @@ export function createBookingClient(cfg: Config) {
       const rows = (await res.json()) as Slot[];
       return rows.map((r) => ({ service: r.service, slot: hhmm(r.slot), remaining: r.remaining }));
     },
+    /** Taille max de groupe réglée par le gérant (get_public_settings), ou null si indisponible. */
+    async getMaxParty(): Promise<number | null> {
+      try {
+        const res = await post('/rest/v1/rpc/get_public_settings', {});
+        if (!res.ok) return null;
+        const rows = (await res.json()) as { max_party?: unknown }[];
+        const n = rows?.[0]?.max_party;
+        return typeof n === 'number' && Number.isInteger(n) && n >= 1 ? n : null;
+      } catch {
+        return null;
+      }
+    },
     async reserve(input: ReserveInput): Promise<ReserveResult> {
       const r = await callFunction<{ ok: true; id?: string }>('reserve', input);
       return r.ok ? { ok: true, id: r.id ?? '' } : r;

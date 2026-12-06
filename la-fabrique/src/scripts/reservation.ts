@@ -33,7 +33,8 @@ export function initReservation(form: HTMLFormElement, client: BookingClient | n
     return found;
   };
 
-  const maxParty = Number(form.dataset.maxParty) || 8;
+  // Valeur du build (8) tout de suite, puis celle réglée par le gérant (get_public_settings).
+  let maxParty = Number(form.dataset.maxParty) || 8;
   const partyLabel = q<HTMLOutputElement>('[data-party-label]');
   const minus = q<HTMLButtonElement>('[data-party-moins]');
   const plus = q<HTMLButtonElement>('[data-party-plus]');
@@ -278,6 +279,17 @@ export function initReservation(form: HTMLFormElement, client: BookingClient | n
 
   // ---------- Démarrage ----------
   renderParty();
+  void api.getMaxParty().then((n) => {
+    if (n === null || n === maxParty) return;
+    maxParty = n;
+    for (const out of document.querySelectorAll('[data-max-party-label]')) out.textContent = String(n);
+    if (state.party > n) {
+      state.party = n;
+      renderRecap();
+      void loadSlots();
+    }
+    renderParty();
+  });
   form.hidden = false;
   const first = days.find(bookable);
   if (first) selectDay(first, true);

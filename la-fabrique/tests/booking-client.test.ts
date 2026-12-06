@@ -57,4 +57,15 @@ describe('booking-client', () => {
     const bad = createBookingClient({ ...cfg, fetch: vi.fn(async () => json(409, { ok: false, message: 'Lien d’annulation invalide.' })) });
     expect(await bad.cancel('tok')).toEqual({ ok: false, status: 409, message: 'Lien d’annulation invalide.' });
   });
+  it('getMaxParty lit get_public_settings, null si indisponible', async () => {
+    const fetch = vi.fn(async () => json(200, [{ max_party: 6 }]));
+    expect(await createBookingClient({ ...cfg, fetch }).getMaxParty()).toBe(6);
+    const [url] = fetch.mock.calls[0] as unknown as [string];
+    expect(url).toBe('https://abc.supabase.co/rest/v1/rpc/get_public_settings');
+    expect(await createBookingClient({ ...cfg, fetch: vi.fn(async () => json(404, {})) }).getMaxParty()).toBeNull();
+    expect(await createBookingClient({ ...cfg, fetch: vi.fn(async () => json(200, [])) }).getMaxParty()).toBeNull();
+    expect(await createBookingClient({ ...cfg, fetch: vi.fn(async () => json(200, [{ max_party: 0 }])) }).getMaxParty()).toBeNull();
+    const down = createBookingClient({ ...cfg, fetch: vi.fn(async () => { throw new TypeError('x'); }) });
+    expect(await down.getMaxParty()).toBeNull();
+  });
 });

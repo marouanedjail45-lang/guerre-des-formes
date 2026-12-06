@@ -1,0 +1,902 @@
+---
+// Espace gérant (privé, sur téléphone) : réservations du jour et à venir, ajout d'une
+// réservation prise au téléphone, fermetures, carte, réglages. Page statique non indexée ;
+// tout se fait dans le navigateur avec supabase-js, sous RLS (voir 0003_admin.sql).
+import Base from '../layouts/Base.astro';
+import Chat from '../components/Chat.astro';
+---
+
+<Base title="Espace gérant · La Fabrique" description="Espace privé du gérant de La Fabrique." noindex>
+  <div class="gerant" data-gerant>
+    <!-- Sans configuration Supabase -->
+    <section class="ecran-centre" data-ecran="indispo" hidden>
+      <div class="carte-simple">
+        <h1>Espace gérant non configuré</h1>
+        <p>
+          Le site n’est pas encore relié à sa base de données (variables PUBLIC_SUPABASE_URL et
+          PUBLIC_SUPABASE_ANON_KEY). Une fois la mise en ligne terminée, cette page permettra de gérer les
+          réservations et la carte.
+        </p>
+      </div>
+    </section>
+
+    <section class="ecran-centre" data-ecran="chargement">
+      <p class="chargement">Chargement…</p>
+    </section>
+
+    <!-- Connexion -->
+    <section class="ecran-centre" data-ecran="connexion" hidden>
+      <form class="carte-simple connexion" data-connexion novalidate>
+        <Chat pose="peek" size={96} class="connexion__chat" />
+        <h1>Espace gérant</h1>
+        <label class="champ">
+          <span class="champ__label">E-mail</span>
+          <input name="email" type="email" autocomplete="username" inputmode="email" required />
+        </label>
+        <label class="champ">
+          <span class="champ__label">Mot de passe</span>
+          <input name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <p class="erreur" data-connexion-erreur role="alert" hidden></p>
+        <button type="submit" class="bouton bouton--principal bouton--large">Se connecter</button>
+        <p class="aide">Mot de passe oublié ? Demandez à la personne qui s’occupe du site de le réinitialiser.</p>
+      </form>
+    </section>
+
+    <!-- Compte connecté mais pas gérant -->
+    <section class="ecran-centre" data-ecran="refuse" hidden>
+      <div class="carte-simple">
+        <h1>Accès réservé au gérant</h1>
+        <p>Le compte <strong data-compte-refuse></strong> n’a pas accès à l’espace gérant.</p>
+        <button type="button" class="bouton bouton--neutre" data-deconnexion>Changer de compte</button>
+      </div>
+    </section>
+
+    <!-- Application -->
+    <div data-ecran="app" hidden>
+      <header class="barre">
+        <div class="barre__haut">
+          <p class="barre__marque">La Fabrique <span>gérant</span></p>
+          <button type="button" class="bouton bouton--discret bouton--petit" data-deconnexion>Se déconnecter</button>
+        </div>
+        <nav class="onglets" role="tablist" aria-label="Rubriques">
+          <button role="tab" type="button" id="onglet-jour" aria-controls="panneau-jour" data-onglet="jour" aria-selected="true">Aujourd’hui</button>
+          <button role="tab" type="button" id="onglet-avenir" aria-controls="panneau-avenir" data-onglet="avenir" aria-selected="false" tabindex="-1">À venir</button>
+          <button role="tab" type="button" id="onglet-ajouter" aria-controls="panneau-ajouter" data-onglet="ajouter" aria-selected="false" tabindex="-1">Ajouter</button>
+          <button role="tab" type="button" id="onglet-fermetures" aria-controls="panneau-fermetures" data-onglet="fermetures" aria-selected="false" tabindex="-1">Fermetures</button>
+          <button role="tab" type="button" id="onglet-carte" aria-controls="panneau-carte" data-onglet="carte" aria-selected="false" tabindex="-1">Carte</button>
+          <button role="tab" type="button" id="onglet-reglages" aria-controls="panneau-reglages" data-onglet="reglages" aria-selected="false" tabindex="-1">Réglages</button>
+        </nav>
+      </header>
+
+      <div class="contenu">
+        <section id="panneau-jour" role="tabpanel" aria-labelledby="onglet-jour" data-panneau="jour">
+          <div class="panneau__tete">
+            <div>
+              <h1 class="panneau__titre" data-jour-date>Aujourd’hui</h1>
+              <p class="aide" data-jour-maj aria-live="polite"></p>
+            </div>
+            <button type="button" class="bouton bouton--neutre" data-actualiser>Actualiser</button>
+          </div>
+          <div data-jour-liste><p class="vide">Chargement…</p></div>
+        </section>
+
+        <section id="panneau-avenir" role="tabpanel" aria-labelledby="onglet-avenir" data-panneau="avenir" hidden>
+          <div class="panneau__tete"><h1 class="panneau__titre">Les 14 prochains jours</h1></div>
+          <div data-avenir-liste><p class="vide">Chargement…</p></div>
+        </section>
+
+        <section id="panneau-ajouter" role="tabpanel" aria-labelledby="onglet-ajouter" data-panneau="ajouter" hidden>
+          <div class="panneau__tete"><h1 class="panneau__titre">Réservation au téléphone</h1></div>
+          <form class="formulaire" data-ajout-form novalidate>
+            <div class="formulaire__ligne">
+              <label class="champ">
+                <span class="champ__label">Jour</span>
+                <input name="day" type="date" required />
+              </label>
+              <label class="champ">
+                <span class="champ__label">Heure</span>
+                <select name="slot" required></select>
+              </label>
+            </div>
+            <div class="champ">
+              <span class="champ__label" id="ajout-couverts">Personnes</span>
+              <div class="pas-a-pas" role="group" aria-labelledby="ajout-couverts">
+                <button type="button" class="bouton bouton--neutre bouton--carre" data-pas="-1" aria-label="Une personne de moins">−</button>
+                <input name="party" type="number" inputmode="numeric" min="1" max="8" value="2" aria-labelledby="ajout-couverts" />
+                <button type="button" class="bouton bouton--neutre bouton--carre" data-pas="1" aria-label="Une personne de plus">+</button>
+              </div>
+            </div>
+            <label class="champ">
+              <span class="champ__label">Nom</span>
+              <input name="name" autocomplete="off" maxlength="100" required />
+            </label>
+            <label class="champ">
+              <span class="champ__label">Téléphone</span>
+              <input name="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="20" />
+            </label>
+            <label class="champ">
+              <span class="champ__label">E-mail <span class="champ__aide">(facultatif)</span></span>
+              <input name="email" type="email" inputmode="email" autocomplete="off" maxlength="254" />
+            </label>
+            <label class="champ">
+              <span class="champ__label">Note <span class="champ__aide">(facultatif)</span></span>
+              <textarea name="note" rows="2" maxlength="500" placeholder="Allergie, chaise bébé, anniversaire…"></textarea>
+            </label>
+            <p class="erreur" data-erreur role="alert" hidden></p>
+            <button type="submit" class="bouton bouton--principal bouton--large">Ajouter la réservation</button>
+            <p class="aide">Les règles d’horaires, de fermeture et de capacité s’appliquent. Pas d’e-mail envoyé au client.</p>
+          </form>
+        </section>
+
+        <section id="panneau-fermetures" role="tabpanel" aria-labelledby="onglet-fermetures" data-panneau="fermetures" hidden>
+          <div class="panneau__tete"><h1 class="panneau__titre">Fermetures</h1></div>
+          <form class="formulaire encadre" data-fermeture-form novalidate>
+            <h2>Fermer un jour ou un service</h2>
+            <div class="formulaire__ligne">
+              <label class="champ">
+                <span class="champ__label">Jour</span>
+                <input name="day" type="date" required />
+              </label>
+              <label class="champ">
+                <span class="champ__label">Quoi</span>
+                <select name="service">
+                  <option value="">Toute la journée</option>
+                  <option value="brunch">Le brunch</option>
+                  <option value="soir">Le soir</option>
+                </select>
+              </label>
+            </div>
+            <label class="champ">
+              <span class="champ__label">Raison <span class="champ__aide">(pour vous, facultatif)</span></span>
+              <input name="reason" maxlength="120" placeholder="Vacances, privatisation…" />
+            </label>
+            <button type="submit" class="bouton bouton--principal">Fermer</button>
+          </form>
+          <h2 class="sous-titre">Prévues</h2>
+          <div data-fermetures><p class="vide">Chargement…</p></div>
+        </section>
+
+        <section id="panneau-carte" role="tabpanel" aria-labelledby="onglet-carte" data-panneau="carte" hidden>
+          <div class="panneau__tete">
+            <h1 class="panneau__titre">La carte</h1>
+          </div>
+          <p class="aide">Touchez un plat pour le modifier. Les flèches changent l’ordre sur le site.</p>
+          <div data-carte-liste><p class="vide">Chargement…</p></div>
+        </section>
+
+        <section id="panneau-reglages" role="tabpanel" aria-labelledby="onglet-reglages" data-panneau="reglages" hidden>
+          <div class="panneau__tete"><h1 class="panneau__titre">Réglages</h1></div>
+          <form class="formulaire" data-reglages-form novalidate>
+            <div class="champ">
+              <span class="champ__label" id="reg-capacite">Places réservables par créneau</span>
+              <div class="pas-a-pas" role="group" aria-labelledby="reg-capacite">
+                <button type="button" class="bouton bouton--neutre bouton--carre" data-pas="-1" data-champ="online_capacity" aria-label="Une place de moins">−</button>
+                <input name="online_capacity" type="number" inputmode="numeric" min="0" max="200" aria-labelledby="reg-capacite" />
+                <button type="button" class="bouton bouton--neutre bouton--carre" data-pas="1" data-champ="online_capacity" aria-label="Une place de plus">+</button>
+              </div>
+              <span class="champ__aide">Couverts acceptés en même temps (en ligne et au téléphone).</span>
+            </div>
+            <div class="champ">
+              <span class="champ__label" id="reg-groupe">Taille max d’un groupe</span>
+              <div class="pas-a-pas" role="group" aria-labelledby="reg-groupe">
+                <button type="button" class="bouton bouton--neutre bouton--carre" data-pas="-1" data-champ="max_party" aria-label="Une personne de moins">−</button>
+                <input name="max_party" type="number" inputmode="numeric" min="1" max="50" aria-labelledby="reg-groupe" />
+                <button type="button" class="bouton bouton--neutre bouton--carre" data-pas="1" data-champ="max_party" aria-label="Une personne de plus">+</button>
+              </div>
+              <span class="champ__aide">Au-delà, le site invite à appeler.</span>
+            </div>
+            <button type="submit" class="bouton bouton--principal bouton--large">Enregistrer les réglages</button>
+          </form>
+          <p class="aide compte">Connecté : <span data-compte></span></p>
+        </section>
+      </div>
+    </div>
+
+    <dialog class="confirmation" data-confirm aria-labelledby="confirm-q">
+      <p class="confirmation__question" id="confirm-q" data-confirm-question></p>
+      <p class="confirmation__detail" data-confirm-detail></p>
+      <div class="confirmation__actions">
+        <button type="button" class="bouton bouton--danger-plein bouton--large" data-confirm-oui></button>
+        <button type="button" class="bouton bouton--neutre bouton--large" data-confirm-non></button>
+      </div>
+    </dialog>
+
+    <p class="toast" data-toast role="status" aria-live="polite" hidden></p>
+  </div>
+</Base>
+
+<script>
+  import { initAdmin } from '../admin/app';
+  const root = document.querySelector<HTMLElement>('[data-gerant]');
+  if (root) initAdmin(root);
+</script>
+
+<style is:global>
+  /* Espace gérant : variante calme et utilitaire du site (mêmes couleurs, même trait d'encre),
+     pensée pour un téléphone tenu d'une main pendant le service : cibles ≥ 48 px, texte en Nunito,
+     Mochiy réservé aux titres et au compteur de couverts. */
+  /* La barre (marque + onglets) est plus haute que l'en-tête du site. */
+  html:has(.gerant) {
+    scroll-padding-top: 8.5rem;
+  }
+  .gerant {
+    --g-fond: var(--papier);
+    --g-ligne: color-mix(in srgb, var(--encre) 18%, transparent);
+    --g-arrive: var(--ciel);
+    --g-danger: var(--sakura-fonce);
+    min-height: 100dvh;
+    background: var(--g-fond);
+    padding-bottom: 6rem;
+  }
+  .gerant h1,
+  .gerant h2 {
+    text-wrap: balance;
+  }
+
+  /* ---------- Écrans simples (connexion, refus, non configuré) ---------- */
+  .ecran-centre {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: 5rem var(--gutter) 2rem;
+  }
+  .carte-simple {
+    position: relative;
+    display: grid;
+    gap: 1rem;
+    width: min(100%, 26rem);
+    padding: 1.75rem 1.4rem;
+    border: var(--trait) solid var(--encre);
+    border-radius: 20px;
+    background: var(--creme);
+    box-shadow: var(--ombre-sticker);
+  }
+  .carte-simple h1 {
+    font-size: var(--t-lg);
+  }
+  .connexion__chat {
+    position: absolute;
+    bottom: 100%;
+    right: 1.5rem;
+    transform: translateY(calc(2.6% + var(--trait) / 2));
+    pointer-events: none;
+  }
+  .chargement {
+    color: var(--encre-douce);
+    font-weight: 700;
+  }
+
+  /* ---------- Barre du haut + onglets ---------- */
+  .barre {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--creme);
+    border-bottom: var(--trait) solid var(--encre);
+  }
+  .barre__haut {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: 44rem;
+    margin-inline: auto;
+    padding: 0.5rem var(--gutter) 0.2rem;
+  }
+  .barre__marque {
+    font-family: var(--font-titre);
+    font-size: 1.05rem;
+  }
+  .barre__marque span {
+    font-family: var(--font-texte);
+    font-weight: 700;
+    font-size: var(--t-sm);
+    color: var(--encre-douce);
+    margin-left: 0.3rem;
+  }
+  .onglets {
+    display: flex;
+    gap: 0.4rem;
+    max-width: 44rem;
+    margin-inline: auto;
+    padding: 0.45rem var(--gutter) 0.6rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-padding-inline: var(--gutter);
+  }
+  .onglets::-webkit-scrollbar {
+    display: none;
+  }
+  .onglets [role='tab'] {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: var(--trait-fin) solid var(--encre);
+    border-radius: var(--r-pilule);
+    background: var(--papier);
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .onglets [aria-selected='true'] {
+    background: var(--sakura);
+    box-shadow: 2px 3px 0 var(--encre);
+  }
+
+  /* ---------- Contenu ---------- */
+  .contenu {
+    max-width: 44rem;
+    margin-inline: auto;
+    padding: 1.1rem var(--gutter) 0;
+  }
+  .panneau__tete {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .panneau__titre {
+    font-size: var(--t-lg);
+  }
+  .sous-titre {
+    margin: 1.75rem 0 0.75rem;
+    font-size: var(--t-md);
+  }
+  .aide,
+  .champ__aide {
+    color: var(--encre-douce);
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  .vide {
+    padding: 1rem 0;
+    color: var(--encre-douce);
+    font-weight: 700;
+  }
+  .compte {
+    margin-top: 2rem;
+  }
+
+  /* ---------- Boutons ---------- */
+  .bouton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4em;
+    min-height: 3rem;
+    padding: 0.4rem 1.05rem;
+    border: var(--trait-fin) solid var(--encre);
+    border-radius: 12px;
+    background: var(--papier);
+    font-weight: 800;
+    line-height: 1.15;
+    text-align: center;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .bouton:active {
+    transform: translateY(2px);
+  }
+  .bouton:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .bouton[aria-busy='true'] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .bouton--principal {
+    background: var(--calico);
+    box-shadow: 2px 3px 0 var(--encre);
+  }
+  .bouton--arrive {
+    background: var(--g-arrive);
+  }
+  .bouton--danger {
+    border-color: var(--g-danger);
+    color: var(--encre);
+    background: var(--papier);
+    box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--g-danger) 35%, transparent);
+  }
+  .bouton--danger-plein {
+    background: var(--sakura);
+    border-color: var(--encre);
+  }
+  .bouton--discret {
+    border-color: var(--g-ligne);
+    background: transparent;
+  }
+  .bouton--petit {
+    min-height: 2.5rem;
+    padding-inline: 0.8rem;
+    font-size: var(--t-sm);
+  }
+  .bouton--large {
+    width: 100%;
+    min-height: 3.4rem;
+    font-size: var(--t-md);
+  }
+  .bouton--carre {
+    width: 3.25rem;
+    padding: 0;
+    font-size: 1.5rem;
+  }
+
+  /* ---------- Compteur de couverts : le seul élément « affiche » de l'écran ---------- */
+  .service {
+    margin-bottom: 1.75rem;
+  }
+  .service__tete {
+    display: grid;
+    gap: 0.35rem;
+    padding-bottom: 0.7rem;
+    margin-bottom: 0.4rem;
+    border-bottom: var(--trait) solid var(--encre);
+  }
+  .service__tete h2 {
+    font-size: var(--t-md);
+  }
+  .jauge {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .jauge__texte {
+    font-weight: 700;
+    color: var(--encre-douce);
+  }
+  .jauge__texte b {
+    font-family: var(--font-titre);
+    font-weight: 400;
+    font-size: 2.4rem;
+    line-height: 1;
+    color: var(--encre);
+    margin-right: 0.1rem;
+  }
+  .jauge__barre {
+    display: block;
+    height: 0.75rem;
+    border: var(--trait-fin) solid var(--encre);
+    border-radius: var(--r-pilule);
+    background: var(--papier);
+    overflow: hidden;
+  }
+  .jauge__plein {
+    display: block;
+    height: 100%;
+    background: var(--calico);
+    transition: width 300ms ease;
+  }
+  .jauge--complet .jauge__plein {
+    background: var(--sakura-fonce);
+  }
+  .service__ferme {
+    margin: 0.5rem 0;
+    padding: 0.5rem 0.8rem;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--sakura) 40%, var(--papier));
+    font-weight: 800;
+  }
+
+  /* ---------- Réservations ---------- */
+  .resas {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .resa {
+    display: grid;
+    grid-template-columns: 3.6rem 1fr;
+    gap: 0.25rem 0.75rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--g-ligne);
+  }
+  .resa__heure {
+    font-family: var(--font-titre);
+    font-size: 1.05rem;
+    line-height: 1.5;
+  }
+  .resa__corps {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+  .resa__qui {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.55rem;
+  }
+  .resa__nom {
+    font-weight: 800;
+    font-size: var(--t-md);
+    overflow-wrap: anywhere;
+  }
+  .resa__couverts {
+    font-weight: 800;
+    padding: 0 0.45rem;
+    border-radius: 6px;
+    background: var(--creme);
+    border: 1px solid var(--g-ligne);
+  }
+  .resa__tel {
+    justify-self: start;
+    font-weight: 700;
+    padding-block: 0.3rem;
+  }
+  .resa__note {
+    font-size: var(--t-sm);
+    padding: 0.35rem 0.6rem;
+    border-left: 3px solid var(--calico);
+    background: var(--creme);
+    border-radius: 0 8px 8px 0;
+    overflow-wrap: anywhere;
+  }
+  .resa__actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    margin-top: 0.45rem;
+  }
+  .resa__actions .bouton {
+    padding-inline: 0.4rem;
+    white-space: nowrap;
+  }
+  .resa__actions--fin {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .resa--arrived {
+    background: color-mix(in srgb, var(--ciel) 45%, transparent);
+    border-radius: 12px;
+    padding-inline: 0.6rem;
+    margin-inline: -0.6rem;
+  }
+  .resa--cancelled .resa__corps,
+  .resa--cancelled .resa__heure,
+  .resa--no_show .resa__corps,
+  .resa--no_show .resa__heure {
+    opacity: 0.6;
+  }
+  .resa--cancelled .resa__nom {
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+  }
+  .resas--compactes .resa__actions {
+    margin-top: 0.2rem;
+  }
+  .pastille {
+    font-size: var(--t-sm);
+    font-weight: 800;
+    padding: 0 0.5rem;
+    border-radius: var(--r-pilule);
+    border: 1.5px solid var(--encre);
+  }
+  .pastille--arrived {
+    background: var(--ciel);
+  }
+  .pastille--no_show,
+  .pastille--cancelled,
+  .pastille--masque {
+    background: var(--papier);
+    border-style: dashed;
+  }
+  .pastille--tel {
+    border-color: var(--g-ligne);
+  }
+
+  /* ---------- À venir ---------- */
+  .jour {
+    margin-bottom: 1.75rem;
+  }
+  .jour__tete {
+    display: grid;
+    gap: 0.2rem;
+    padding-bottom: 0.5rem;
+    border-bottom: var(--trait) solid var(--encre);
+  }
+  .jour__tete h2 {
+    font-size: var(--t-md);
+  }
+  .jour__couverts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1rem;
+    font-weight: 700;
+    color: var(--encre-douce);
+    font-size: var(--t-sm);
+  }
+
+  /* ---------- Formulaires ---------- */
+  .formulaire {
+    display: grid;
+    gap: 1rem;
+  }
+  .formulaire h2 {
+    font-size: var(--t-md);
+  }
+  .encadre {
+    padding: 1.1rem;
+    border: var(--trait-fin) solid var(--encre);
+    border-radius: 16px;
+    background: var(--creme);
+  }
+  .formulaire__ligne,
+  .plat-form__ligne {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem 0.75rem;
+  }
+  @media (min-width: 30rem) {
+    .formulaire__ligne,
+    .plat-form__ligne {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .gerant .champ {
+    display: grid;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+  .champ__label {
+    font-weight: 800;
+  }
+  .gerant .champ input,
+  .gerant .champ select,
+  .gerant .champ textarea {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.55rem 0.75rem;
+    border: var(--trait-fin) solid var(--encre);
+    border-radius: 12px;
+    background: var(--papier);
+    font-weight: 600;
+    font-size: 1.0625rem; /* ≥ 16 px : pas de zoom automatique sur iPhone */
+    min-width: 0;
+  }
+  .gerant .champ textarea {
+    resize: vertical;
+  }
+  .gerant [aria-invalid='true'] {
+    border-color: var(--g-danger);
+    box-shadow: 0 0 0 2px var(--g-danger);
+  }
+  .pas-a-pas {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .gerant .pas-a-pas input {
+    width: 5rem;
+    text-align: center;
+    font-size: var(--t-md);
+    font-weight: 800;
+  }
+  .erreur {
+    padding: 0.65rem 0.9rem;
+    border: var(--trait-fin) solid var(--encre);
+    border-left: 8px solid var(--g-danger);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--sakura) 30%, var(--papier));
+    font-weight: 700;
+  }
+
+  /* ---------- Fermetures ---------- */
+  .fermetures {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .fermeture {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--g-ligne);
+  }
+  .fermeture__quand {
+    font-weight: 800;
+  }
+  .fermeture__raison {
+    color: var(--encre-douce);
+    font-size: var(--t-sm);
+  }
+
+  /* ---------- Carte ---------- */
+  .categorie {
+    margin-top: 1.5rem;
+  }
+  .categorie h2 {
+    font-size: var(--t-md);
+    padding-bottom: 0.4rem;
+    border-bottom: var(--trait) solid var(--encre);
+  }
+  .plats {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .plat {
+    border-bottom: 1px solid var(--g-ligne);
+  }
+  .plat__ligne {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0;
+  }
+  .plat__ouvrir {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0.6rem;
+    min-height: 3rem;
+    padding: 0.4rem 0.2rem;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+  }
+  .plat__nom {
+    font-weight: 800;
+  }
+  .plat__prix {
+    color: var(--encre-douce);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .plat--masque .plat__nom {
+    color: var(--encre-douce);
+  }
+  .bouton--fleche {
+    width: 3rem;
+    padding: 0;
+    font-size: 1.2rem;
+    border-color: var(--g-ligne);
+  }
+  .plat--ouvert {
+    background: var(--creme);
+    border-radius: 14px;
+    padding: 0 0.75rem 1rem;
+    margin: 0.4rem -0.75rem;
+    border: var(--trait-fin) solid var(--encre);
+  }
+  .plat--nouveau {
+    padding-top: 0.9rem;
+  }
+  .plat--nouveau h3 {
+    font-size: var(--t-md);
+    margin-bottom: 0.6rem;
+  }
+  .plat-form {
+    display: grid;
+    gap: 0.9rem;
+  }
+  .cases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .cases legend {
+    font-weight: 800;
+    margin-bottom: 0.35rem;
+    padding: 0;
+  }
+  .case,
+  .interrupteur {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.9rem;
+    padding: 0 0.9rem;
+    border: var(--trait-fin) solid var(--g-ligne);
+    border-radius: var(--r-pilule);
+    background: var(--papier);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .case:has(input:checked) {
+    border-color: var(--encre);
+    background: var(--sakura);
+  }
+  .case input,
+  .interrupteur input {
+    width: 1.3rem;
+    height: 1.3rem;
+    accent-color: var(--encre);
+  }
+  .interrupteur {
+    justify-self: start;
+  }
+  .interrupteur:has(input:checked) {
+    border-color: var(--encre);
+    background: var(--ciel);
+  }
+  .plat-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .plat-form__actions .bouton--principal {
+    flex: 1 1 100%;
+  }
+  .plat-form__actions .bouton--danger {
+    margin-left: auto;
+  }
+  .bouton--ajout {
+    width: 100%;
+    margin-top: 0.6rem;
+    border-style: dashed;
+    background: transparent;
+  }
+
+  /* ---------- Confirmation ---------- */
+  .confirmation {
+    width: min(100% - 2rem, 24rem);
+    padding: 1.4rem 1.25rem;
+    border: var(--trait) solid var(--encre);
+    border-radius: 20px;
+    background: var(--creme);
+    color: var(--encre);
+    box-shadow: var(--ombre-sticker);
+  }
+  .confirmation::backdrop {
+    background: color-mix(in srgb, var(--encre) 45%, transparent);
+  }
+  .confirmation__question {
+    font-family: var(--font-titre);
+    font-size: var(--t-md);
+    line-height: 1.25;
+  }
+  .confirmation__detail {
+    margin-top: 0.6rem;
+    font-weight: 600;
+  }
+  .confirmation__actions {
+    display: grid;
+    gap: 0.6rem;
+    margin-top: 1.2rem;
+  }
+
+  /* ---------- Message bref ---------- */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    z-index: 50;
+    width: max-content;
+    max-width: min(100% - 2rem, 30rem);
+    padding: 0.8rem 1.1rem;
+    transform: translateX(-50%);
+    border: var(--trait-fin) solid var(--encre);
+    border-radius: 14px;
+    background: var(--encre);
+    color: var(--creme);
+    font-weight: 800;
+    box-shadow: 3px 4px 0 color-mix(in srgb, var(--encre) 40%, transparent);
+    animation: toast-in 180ms ease-out;
+  }
+  .toast[data-kind='erreur'],
+  .toast[data-kind='alerte'] {
+    background: var(--sakura);
+    color: var(--encre);
+  }
+  @keyframes toast-in {
+    from {
+      transform: translate(-50%, 0.75rem);
+      opacity: 0;
+    }
+  }
+
+  @media (min-width: 40rem) {
+    .resa__actions {
+      grid-column: 2;
+      max-width: 26rem;
+    }
+  }
+</style>
