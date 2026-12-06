@@ -99,3 +99,26 @@ describe('attribut hidden', () => {
     expect(css).toMatch(/\[hidden\]\{display:none\s*!important\}/);
   });
 });
+
+describe('réservation sans configuration Supabase (build par défaut)', () => {
+  const resa = html.slice(html.search(/<section[^>]*id="reserver"/), html.indexOf('</section>', html.search(/<section[^>]*id="reserver"/)));
+  it('affiche l’invitation à venir / appeler, pas de formulaire cassé', () => {
+    expect(resa).toContain('Réserver une table');
+    expect(resa).toContain('La réservation en ligne arrive très bientôt');
+    expect(resa).toContain('15 rue Honoré de Balzac');
+    expect(resa).not.toContain('data-resa');
+    expect(resa).not.toContain('name="email"');
+  });
+});
+
+describe('page d’annulation', () => {
+  const p = read('annulation/index.html');
+  it('est construite, non indexée, hors sitemap', () => {
+    expect(p).toContain('Annuler ma réservation\u00a0?');
+    expect(p).toMatch(/<meta name="robots" content="noindex/);
+    expect(read('sitemap-0.xml')).not.toContain('/annulation');
+  });
+  it('prévoit les états confirmé / déjà annulé / lien invalide', () => {
+    for (const e of ['confirmer', 'annulee', 'deja', 'invalide', 'indisponible']) expect(p).toContain(`data-etat="${e}"`);
+  });
+});

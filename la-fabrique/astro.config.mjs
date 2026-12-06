@@ -6,5 +6,5 @@ export const SITE = 'https://lafabrique-saintetienne.fr';
 
 export default defineConfig({
   site: SITE,
-  integrations: [sitemap({ filter: (page) => !page.includes('/gerant') })],
+  integrations: [sitemap({ filter: (page) => !page.includes('/gerant') && !page.includes('/annulation') })],
 });

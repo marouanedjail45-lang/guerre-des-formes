@@ -1,0 +1,708 @@
+---
+// Réservation en ligne : une carte, quatre étapes (couverts, jour, heure, coordonnées), puis la
+// carte de confirmation avec le chat. Les créneaux viennent de get_availability (Supabase).
+// Sans configuration Supabase au build, on affiche une invitation à appeler / passer à la place.
+import Chat from './Chat.astro';
+import { BUSINESS } from '../lib/seo';
+import { contact } from '../lib/contact';
+import { supabaseConfig } from '../lib/supabase';
+
+const MAX_PARTY = 8; // comme settings.max_party (au-delà, create_reservation refuse de toute façon)
+const enLigne = supabaseConfig() !== null;
+const adresse = `${BUSINESS.streetAddress}, ${BUSINESS.addressLocality}`;
+---
+
+<section id="reserver" class="resa" aria-labelledby="reserver-titre">
+  <div class="wrap resa__grille">
+    <div class="resa__intro">
+      <h2 id="reserver-titre">Réserver une table</h2>
+      <p class="resa__lede">
+        Brunch le week-end, dîner du mardi au dimanche.{enLigne && ' La confirmation arrive tout de suite par e-mail.'}
+      </p>
+      <ul class="resa__notes" role="list">
+        <li>Le coffee shop de l’après-midi se fait sans réservation : passez quand vous voulez.</li>
+        <li>Les pancakes japonais sont cuits à la commande : comptez une vingtaine de minutes.</li>
+        <li>Une allergie, une chaise bébé, un anniversaire ? Dites-le dans votre message.</li>
+      </ul>
+    </div>
+
+    <div class="resa__carte">
+      <Chat pose="peek" size={110} class="resa__chat" />
+
+      {
+        enLigne ? (
+          <>
+            <noscript>
+              <div class="resa__bientot">
+                <p>Pour réserver en ligne, activez JavaScript dans votre navigateur.</p>
+                {contact.phone ? (
+                  <p>
+                    Ou appelez-nous au <a href={contact.phone.href}>{contact.phone.label}</a>.
+                  </p>
+                ) : (
+                  <p>Ou passez nous voir au {adresse}.</p>
+                )}
+              </div>
+            </noscript>
+
+            <form class="resa__form" data-resa novalidate hidden data-max-party={MAX_PARTY}>
+              <fieldset class="etape">
+                <legend class="etape__titre">
+                  <span class="etape__num" aria-hidden="true">1</span>Combien êtes-vous ?
+                </legend>
+                <div class="stepper">
+                  <button type="button" class="stepper__btn" data-party-moins aria-label="Une personne de moins">
+                    −
+                  </button>
+                  <output class="stepper__val" data-party-label aria-live="polite">
+                    2 personnes
+                  </output>
+                  <button type="button" class="stepper__btn" data-party-plus aria-label="Une personne de plus">
+                    +
+                  </button>
+                </div>
+                <p class="etape__aide">
+                  Plus de {MAX_PARTY} ?{' '}
+                  {contact.phone ? (
+                    <>
+                      Appelez-nous au <a href={contact.phone.href}>{contact.phone.label}</a>, on s’organise.
+                    </>
+                  ) : (
+                    <>Passez nous voir ou appelez-nous, on s’organise.</>
+                  )}
+                </p>
+              </fieldset>
+
+              <fieldset class="etape">
+                <legend class="etape__titre">
+                  <span class="etape__num" aria-hidden="true">2</span>Quel jour ?
+                </legend>
+                <div class="jours">
+                  <button type="button" class="jours__fleche" data-jours-prec aria-label="Jours précédents" tabindex="-1">
+                    ‹
+                  </button>
+                  <div class="jours__piste" data-jours />
+                  <button type="button" class="jours__fleche" data-jours-suiv aria-label="Jours suivants" tabindex="-1">
+                    ›
+                  </button>
+                </div>
+              </fieldset>
+
+              <fieldset class="etape">
+                <legend class="etape__titre">
+                  <span class="etape__num" aria-hidden="true">3</span>À quelle heure ?
+                </legend>
+                <div class="creneaux" data-creneaux aria-live="polite" />
+              </fieldset>
+
+              <fieldset class="etape">
+                <legend class="etape__titre">
+                  <span class="etape__num" aria-hidden="true">4</span>Vos coordonnées
+                </legend>
+                <div class="champs">
+                  <label class="champ champ--large">
+                    <span>Prénom et nom</span>
+                    <input name="name" autocomplete="name" required maxlength="100" />
+                  </label>
+                  <label class="champ">
+                    <span>E-mail</span>
+                    <input name="email" type="email" autocomplete="email" required maxlength="254" />
+                  </label>
+                  <label class="champ">
+                    <span>Téléphone</span>
+                    <input name="phone" type="tel" autocomplete="tel" required maxlength="20" />
+                  </label>
+                  <label class="champ champ--large">
+                    <span>
+                      Un mot pour nous <span class="champ__option">(facultatif)</span>
+                    </span>
+                    <textarea name="note" rows="2" maxlength="500" placeholder="Allergies, chaise bébé, anniversaire…" />
+                  </label>
+                  <div class="champ-piege" aria-hidden="true">
+                    <label>
+                      Site web (laisser vide)
+                      <input name="website" tabindex="-1" autocomplete="off" />
+                    </label>
+                  </div>
+                  <label class="consent champ--large">
+                    <input type="checkbox" name="consent" required />
+                    <span>
+                      J’accepte que La Fabrique utilise ces coordonnées pour gérer ma réservation
+                      (<a href="/confidentialite">confidentialité</a>).
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="resa__envoi">
+                <p class="resa__erreur" data-erreur role="alert" hidden />
+                <p class="resa__recap" data-recap>Choisissez un jour et une heure.</p>
+                <button type="submit" class="btn btn--calico resa__bouton" data-envoyer>
+                  Réserver la table
+                </button>
+              </div>
+            </form>
+
+            <div class="resa__succes" data-succes hidden>
+              <Chat pose="face" size={84} />
+              <h3 tabindex="-1" data-succes-titre>Votre table est réservée</h3>
+              <dl class="recap">
+                <div>
+                  <dt>Jour</dt>
+                  <dd data-r-jour />
+                </div>
+                <div>
+                  <dt>Heure</dt>
+                  <dd data-r-heure />
+                </div>
+                <div>
+                  <dt>Couverts</dt>
+                  <dd data-r-couverts />
+                </div>
+                <div>
+                  <dt>Adresse</dt>
+                  <dd>{adresse}</dd>
+                </div>
+              </dl>
+              <p>
+                Un e-mail de confirmation part vers <strong data-r-email />. Il contient le lien pour annuler si
+                besoin.
+              </p>
+              <button type="button" class="btn btn--creme" data-encore>
+                Faire une autre réservation
+              </button>
+            </div>
+          </>
+        ) : (
+          <div class="resa__bientot">
+            <p class="resa__bientot-titre">La réservation en ligne arrive très bientôt.</p>
+            {contact.phone ? (
+              <p>
+                En attendant, appelez-nous au <a href={contact.phone.href}>{contact.phone.label}</a>.
+              </p>
+            ) : (
+              <p>En attendant, passez nous voir au {adresse}.</p>
+            )}
+          </div>
+        )
+      }
+    </div>
+  </div>
+</section>
+
+{
+  enLigne && (
+    <script>
+      import { initReservation } from '../scripts/reservation';
+      const form = document.querySelector<HTMLFormElement>('[data-resa]');
+      if (form) initReservation(form);
+    </script>
+  )
+}
+
+<style>
+  .resa {
+    padding-block: clamp(3.5rem, 8vw, 6rem) clamp(4rem, 9vw, 7rem);
+    background: color-mix(in srgb, var(--calico) 30%, var(--creme));
+    border-top: var(--trait) solid var(--encre);
+  }
+  .resa__grille {
+    display: grid;
+    gap: clamp(2.5rem, 6vw, 3.5rem);
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .resa__grille {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+      gap: clamp(3rem, 6vw, 5rem);
+    }
+    .resa__intro {
+      position: sticky;
+      top: calc(var(--header-h) + 2rem);
+    }
+  }
+
+  .resa__intro {
+    display: grid;
+    gap: 1.1rem;
+  }
+  .resa__lede {
+    font-size: var(--t-md);
+    font-weight: 700;
+  }
+  .resa__notes {
+    display: grid;
+    padding: 0;
+    list-style: none;
+    color: var(--encre-douce);
+  }
+  .resa__notes li {
+    padding-block: 0.65rem;
+    border-bottom: 2px dotted color-mix(in srgb, var(--encre) 30%, transparent);
+  }
+
+  /* La carte : le chat est posé sur son bord haut. */
+  .resa__carte {
+    position: relative;
+    margin-top: 4.5rem;
+    padding: clamp(1.25rem, 4vw, 2.25rem);
+    background: var(--papier);
+    border: var(--trait) solid var(--encre);
+    border-radius: 22px;
+    box-shadow: 5px 6px 0 var(--encre);
+  }
+  @media (min-width: 960px) {
+    .resa__carte {
+      margin-top: 4rem;
+    }
+  }
+  /* Confirmation : le chat de face prend le relais, celui du rebord s'efface. */
+  .resa__carte:has(.resa__succes:not([hidden])) :global(.resa__chat) {
+    display: none;
+  }
+  .resa__carte :global(.resa__chat) {
+    position: absolute;
+    bottom: 100%;
+    right: clamp(1.25rem, 5vw, 2.5rem);
+    transform: translateY(calc(2.6% + var(--trait) / 2));
+    pointer-events: none;
+  }
+
+  .resa__bientot {
+    display: grid;
+    gap: 0.6rem;
+    font-size: var(--t-md);
+  }
+  .resa__bientot-titre {
+    font-family: var(--font-titre);
+    font-size: var(--t-lg);
+    line-height: 1.25;
+  }
+
+  /* Succès */
+  .resa__succes {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+  }
+  .resa__succes h3 {
+    font-size: var(--t-xl);
+  }
+  .resa__succes h3:focus {
+    outline: none;
+  }
+  .recap {
+    display: grid;
+    width: 100%;
+    margin: 0;
+  }
+  .recap div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.55rem;
+    border-bottom: 2px dotted color-mix(in srgb, var(--encre) 30%, transparent);
+  }
+  .recap dt {
+    color: var(--encre-douce);
+  }
+  .recap dd {
+    margin: 0;
+    font-weight: 800;
+    text-align: right;
+  }
+</style>
+
+<style is:global>
+  /* Formulaire (en partie généré par scripts/reservation.ts) : styles globaux préfixés .resa__form. */
+  .resa__form {
+    display: grid;
+    gap: 0;
+  }
+  .resa__form .etape {
+    min-width: 0;
+    margin: 0;
+    padding: 0 0 1.6rem;
+    border: 0;
+  }
+  .resa__form .etape + .etape {
+    padding-top: 1.4rem;
+    border-top: 2px dotted color-mix(in srgb, var(--encre) 30%, transparent);
+  }
+  /* Légende flottante : sinon elle s'incruste dans la bordure pointillée du fieldset. */
+  .resa__form .etape__titre {
+    float: left;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.9rem;
+    padding: 0;
+    font-family: var(--font-titre);
+    font-size: 1.2rem;
+    line-height: 1.2;
+  }
+  .resa__form .etape__num {
+    display: inline-grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    flex: none;
+    border: var(--trait-fin) solid var(--encre);
+    border-radius: 50%;
+    background: var(--sakura);
+    font-size: 0.95rem;
+    line-height: 1;
+    padding-top: 0.08em;
+  }
+  .resa__form .etape__titre + * {
+    clear: both;
+  }
+  .resa__form .etape__aide {
+    margin-top: 0.7rem;
+    color: var(--encre-douce);
+    font-size: var(--t-sm);
+  }
+
+  /* 1. Stepper */
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem;
+    border: var(--trait) solid var(--encre);
+    border-radius: var(--r-pilule);
+    background: var(--creme);
+  }
+  .stepper__btn {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--sakura);
+    box-shadow: inset 0 0 0 var(--trait-fin) var(--encre);
+    font-family: var(--font-titre);
+    font-size: 1.35rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .stepper__btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--sakura) 70%, var(--sakura-fonce));
+  }
+  .stepper__btn:disabled {
+    background: transparent;
+    box-shadow: inset 0 0 0 var(--trait-fin) color-mix(in srgb, var(--encre) 25%, transparent);
+    color: color-mix(in srgb, var(--encre) 35%, transparent);
+    cursor: not-allowed;
+  }
+  .stepper__val {
+    min-width: 8.5rem;
+    text-align: center;
+    font-weight: 800;
+    font-size: 1.1rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 2. Jours : une piste qui défile, un jour par pastille. */
+  .jours {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-inline: calc(-1 * clamp(1.25rem, 4vw, 2.25rem));
+  }
+  .jours__fleche {
+    display: none;
+  }
+  .jours__piste {
+    display: flex;
+    gap: 0.5rem;
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 0.35rem clamp(1.25rem, 4vw, 2.25rem) 0.75rem;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: clamp(1.25rem, 4vw, 2.25rem);
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--encre) 30%, transparent) transparent;
+  }
+  @media (hover: hover) and (min-width: 720px) {
+    .jours {
+      margin-inline: 0;
+    }
+    .jours__piste {
+      padding-inline: 0.2rem;
+      scroll-padding-inline: 0.2rem;
+      scrollbar-width: none;
+      mask-image: linear-gradient(90deg, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+    }
+    .jours__fleche {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 2.5rem;
+      height: 2.5rem;
+      border: var(--trait-fin) solid var(--encre);
+      border-radius: 50%;
+      background: var(--creme);
+      font-size: 1.5rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .jours__fleche:hover {
+      background: var(--sakura);
+    }
+  }
+  .jour {
+    position: relative;
+    flex: none;
+    scroll-snap-align: start;
+  }
+  .jour input,
+  .creneau input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+  .jour span {
+    display: grid;
+    justify-items: center;
+    width: 4.1rem;
+    padding: 0.45rem 0 0.5rem;
+    border: var(--trait-fin) solid var(--encre);
+    border-radius: 16px;
+    background: var(--creme);
+    line-height: 1.15;
+    transition: transform 120ms ease;
+  }
+  .jour small {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--encre-douce);
+  }
+  .jour b {
+    font-family: var(--font-titre);
+    font-weight: 400;
+    font-size: 1.35rem;
+    line-height: 1.3;
+  }
+  .jour input:hover:not(:disabled) + span {
+    background: color-mix(in srgb, var(--sakura) 35%, var(--creme));
+  }
+  .jour input:checked + span {
+    background: var(--sakura);
+    box-shadow: 2px 3px 0 var(--encre);
+    transform: translate(-1px, -1px);
+  }
+  .jour input:checked + span small {
+    color: var(--encre);
+  }
+  .jour input:disabled + span {
+    border-style: dashed;
+    border-color: color-mix(in srgb, var(--encre) 35%, transparent);
+    background: transparent;
+    color: color-mix(in srgb, var(--encre) 45%, transparent);
+  }
+  .jour input:disabled + span small {
+    color: inherit;
+  }
+  .jour input:disabled {
+    cursor: not-allowed;
+  }
+  .jour input:focus-visible + span,
+  .creneau input:focus-visible + span {
+    outline: var(--trait) solid var(--encre);
+    outline-offset: 3px;
+  }
+
+  /* 3. Créneaux */
+  .creneaux {
+    display: grid;
+    gap: 1rem;
+    min-height: 3rem;
+  }
+  .creneaux__groupe {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .creneaux__nom {
+    font-weight: 800;
+  }
+  .creneaux__liste {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .creneau {
+    position: relative;
+  }
+  .creneau span {
+    display: inline-grid;
+    place-items: center;
+    min-width: 4.6rem;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.8rem;
+    border: var(--trait-fin) solid var(--encre);
+    border-radius: var(--r-pilule);
+    background: var(--creme);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .creneau input:hover + span {
+    background: color-mix(in srgb, var(--sakura) 35%, var(--creme));
+  }
+  .creneau input:checked + span {
+    background: var(--sakura);
+    box-shadow: 2px 3px 0 var(--encre);
+    transform: translate(-1px, -1px);
+  }
+  .creneaux__info {
+    color: var(--encre-douce);
+    font-weight: 700;
+  }
+  .creneaux__info--attente::before {
+    content: '';
+    display: inline-block;
+    width: 0.8em;
+    height: 0.8em;
+    margin-right: 0.5em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    vertical-align: -0.05em;
+    animation: resa-tourne 0.8s linear infinite;
+  }
+  @keyframes resa-tourne {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .creneaux__reessayer {
+    margin-left: 0.4rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-weight: 800;
+    text-decoration: underline;
+    text-decoration-color: var(--sakura-fonce);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  /* 4. Coordonnées */
+  .champs {
+    display: grid;
+    gap: 0.9rem;
+  }
+  @media (min-width: 560px) {
+    .champs {
+      grid-template-columns: 1fr 1fr;
+    }
+    .champ--large {
+      grid-column: 1 / -1;
+    }
+  }
+  .champ {
+    display: grid;
+    gap: 0.3rem;
+    font-weight: 800;
+  }
+  .champ__option {
+    font-weight: 600;
+    color: var(--encre-douce);
+  }
+  .champ input,
+  .champ textarea {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.6rem 0.85rem;
+    border: var(--trait-fin) solid var(--encre);
+    border-radius: 12px;
+    background: var(--creme);
+    font-weight: 600;
+  }
+  .champ textarea {
+    resize: vertical;
+    min-height: 4.5rem;
+  }
+  .champ input::placeholder,
+  .champ textarea::placeholder {
+    color: color-mix(in srgb, var(--encre-douce) 80%, transparent);
+  }
+  .champ input:focus-visible,
+  .champ textarea:focus-visible {
+    outline: var(--trait) solid var(--encre);
+    outline-offset: 2px;
+    background: var(--papier);
+  }
+  .champ [aria-invalid='true'],
+  .consent [aria-invalid='true'] {
+    border-color: var(--sakura-fonce);
+    box-shadow: 0 0 0 2px var(--sakura-fonce);
+  }
+  .champ-piege {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .consent {
+    display: flex;
+    align-items: start;
+    gap: 0.65rem;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    cursor: pointer;
+  }
+  .consent input {
+    flex: none;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin: 0.05rem 0 0;
+    accent-color: var(--encre);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  /* Envoi */
+  .resa__envoi {
+    display: grid;
+    gap: 0.9rem;
+    padding-top: 1.4rem;
+    border-top: 2px dotted color-mix(in srgb, var(--encre) 30%, transparent);
+  }
+  .resa__recap {
+    font-weight: 800;
+    font-size: 1.05rem;
+  }
+  .resa__bouton {
+    justify-self: start;
+    min-height: 3.2rem;
+    padding-inline: 1.8em;
+    font-size: 1.1rem;
+  }
+  .resa__bouton[aria-disabled='true'] {
+    cursor: progress;
+    opacity: 0.75;
+  }
+  @media (max-width: 559.98px) {
+    .resa__bouton {
+      justify-self: stretch;
+    }
+  }
+  .resa__erreur {
+    max-width: none;
+    padding: 0.75rem 1rem;
+    border: var(--trait-fin) solid var(--encre);
+    border-left-width: 8px;
+    border-left-color: var(--sakura-fonce);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--sakura) 35%, var(--papier));
+    font-weight: 700;
+  }
+</style>

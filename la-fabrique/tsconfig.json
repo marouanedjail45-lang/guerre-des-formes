@@ -1,5 +1,9 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist"]
+  // Les fonctions Supabase tournent sous Deno (globals Deno, imports npm:) : leurs points
+  // d'entrée et le branchement Deno sont exclus de tsc. Toute la logique vit dans
+  // supabase/functions/_shared/*.ts (imports relatifs en .ts, sans API Node/Deno),
+  // vérifiée par tsc et testée par vitest.
+  "exclude": ["dist", "supabase/functions/*/index.ts", "supabase/functions/_shared/deno.ts"]
 }
