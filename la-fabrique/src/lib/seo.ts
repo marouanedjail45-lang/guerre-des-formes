@@ -2,8 +2,10 @@
 // une seule source de vérité pour le site, les réservations et Google.
 import { windowsFor } from './schedule';
 import { REFERENCE_WEEK } from './hours';
+import { siteUrl } from './site-url';
 
-export const SITE_URL = 'https://lafabrique-saintetienne.fr'; // provisoire, cf. astro.config.mjs
+/** Adresse publique (PUBLIC_SITE_URL ou adresse provisoire), comme astro.config.mjs. */
+export const SITE_URL = siteUrl(import.meta.env.PUBLIC_SITE_URL);
 
 export const BUSINESS = {
   name: 'La Fabrique',

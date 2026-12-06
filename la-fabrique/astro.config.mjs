@@ -1,8 +1,10 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import { siteUrl } from './src/lib/site-url.ts';
 
-// URL provisoire : à remplacer par le vrai domaine avant la mise en ligne.
-export const SITE = 'https://lafabrique-saintetienne.fr';
+// Adresse publique : variable PUBLIC_SITE_URL (Netlify), sinon adresse provisoire.
+// Même source que seo.ts et robots.txt (src/lib/site-url.ts).
+export const SITE = siteUrl(process.env.PUBLIC_SITE_URL);
 
 export default defineConfig({
   site: SITE,

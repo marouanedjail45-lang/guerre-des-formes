@@ -1,5 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /gerant
-
-Sitemap: https://lafabrique-saintetienne.fr/sitemap-index.xml
