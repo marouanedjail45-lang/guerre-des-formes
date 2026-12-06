@@ -263,7 +263,7 @@ describe('RLS et droits', () => {
 
   it('anon: no reservations, visible menu only, insert denied', async () => {
     await asRole('anon', async () => {
-      expect((await db.query(`select * from reservations`)).rows).toHaveLength(0);
+      await expect(db.query(`select * from reservations`)).rejects.toThrow(/permission denied/);
       const menu = await db.query<{ name: string }>(`select name from menu_items`);
       expect(menu.rows.map((r) => r.name)).toEqual(['Latte']);
       await expect(
@@ -271,8 +271,28 @@ describe('RLS et droits', () => {
           `insert into reservations (day, slot, service, party, name, email) values ('${SAT}', '12:00', 'brunch', 2, 'x', 'x@x.fr')`,
         ),
       ).rejects.toThrow();
-      await expect(db.query(`update settings set online_capacity = 99`)).resolves.toBeTruthy();
+      await expect(db.query(`update settings set online_capacity = 99`)).rejects.toThrow(/permission denied/);
+      await expect(db.query(`select * from admins`)).rejects.toThrow(/permission denied/);
+    });
+    const s = await db.query<{ online_capacity: number }>(`select online_capacity from settings`);
+    expect(s.rows[0].online_capacity).toBe(18);
+  });
+
+  it('avec les privilèges par défaut de Supabase (tout accordé), la RLS protège encore', async () => {
+    await db.exec(`grant all on all tables in schema public to anon, authenticated`);
+    await asRole('anon', async () => {
+      expect((await db.query(`select * from reservations`)).rows).toHaveLength(0);
       expect((await db.query(`select * from admins`)).rows).toHaveLength(0);
+      expect((await db.query(`update settings set online_capacity = 99`)).affectedRows).toBe(0);
+      await expect(
+        db.query(
+          `insert into reservations (day, slot, service, party, name, email) values ('${SAT}', '12:00', 'brunch', 2, 'x', 'x@x.fr')`,
+        ),
+      ).rejects.toThrow(/row-level security/);
+    });
+    await asRole('authenticated', async () => {
+      expect((await db.query(`select * from reservations`)).rows).toHaveLength(0);
+      expect((await db.query(`delete from closures`)).affectedRows).toBe(0);
     });
     const s = await db.query<{ online_capacity: number }>(`select online_capacity from settings`);
     expect(s.rows[0].online_capacity).toBe(18);

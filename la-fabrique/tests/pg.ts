@@ -9,7 +9,7 @@ const MIGRATIONS = import.meta.glob<string>('../supabase/migrations/*.sql', {
 });
 
 /**
- * Stubs de ce que Supabase fournit déjà (rôles, schéma auth, privilèges par défaut).
+ * Stubs de ce que Supabase fournit déjà (rôles, schéma auth).
  * Uniquement pour les tests : jamais dans les migrations.
  */
 const SUPABASE_STUBS = `
@@ -24,11 +24,9 @@ const SUPABASE_STUBS = `
     as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
 
   grant usage on schema public to anon, authenticated, service_role;
-  -- Comme sur Supabase : tout objet créé dans public est ouvert aux trois rôles,
-  -- seules la RLS et les revoke explicites protègent.
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+  -- Volontairement AUCUN « alter default privileges » : Supabase en accorde, mais les
+  -- migrations donnent elles-mêmes les droits utiles (0004_production.sql) et les tests
+  -- le prouvent. EXECUTE sur les fonctions reste accordé à PUBLIC par Postgres.
 `;
 
 async function buildDb(): Promise<PGlite> {

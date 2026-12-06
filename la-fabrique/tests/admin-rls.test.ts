@@ -122,7 +122,7 @@ describe('gérant', () => {
   });
 
   it('ne peut pas supprimer une réservation (historique conservé)', async () => {
-    await asAdmin(async () => expect((await db.query(`delete from reservations`)).affectedRows).toBe(0));
+    await asAdmin(() => expect(db.query(`delete from reservations`)).rejects.toThrow(/permission denied/));
     expect(await count(`select * from reservations`)).toBe(2);
   });
 
@@ -162,7 +162,8 @@ describe('gérant', () => {
 
   it('ne voit pas la table admins et ne peut pas s’y ajouter un collègue', async () => {
     await asAdmin(async () => {
-      await expect(db.query(`insert into admins (user_id) values ('${OTHER}')`)).rejects.toThrow(/row-level security/);
+      await expect(db.query(`select * from admins`)).rejects.toThrow(/permission denied/);
+      await expect(db.query(`insert into admins (user_id) values ('${OTHER}')`)).rejects.toThrow(/permission denied/);
     });
   });
 });
