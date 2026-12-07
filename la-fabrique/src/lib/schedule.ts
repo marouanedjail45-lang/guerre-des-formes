@@ -38,18 +38,18 @@ export const fmt = (t: string): string => {
   return `${Number(h)}h${m === '00' ? '' : m}`;
 };
 
+/**
+ * Horaires (décembre 2026) : lundi fermé ; mar–sam coffee shop 16h–19h puis le soir jusqu'à
+ * 22h30 (mar–jeu) ou 23h (ven–sam) ; dimanche soir seulement, 18h–22h30.
+ * Le brunch (type 'brunch' conservé) revient en janvier : rajouter sa fenêtre ici et en base.
+ */
 export function windowsFor(date: string): ServiceWindow[] {
   const dow = dayOfWeek(date);
   if (dow === 1) return [];
-  if (dow === 0 || dow === 6) {
-    return [
-      { service: 'brunch', open: '11:00', close: '15:00' },
-      { service: 'soir', open: '17:00', close: '23:00' },
-    ];
-  }
+  if (dow === 0) return [{ service: 'soir', open: '18:00', close: '22:30' }];
   return [
     { service: 'coffee', open: '16:00', close: '19:00' },
-    { service: 'soir', open: '19:00', close: '22:30' },
+    { service: 'soir', open: '19:00', close: dow === 5 || dow === 6 ? '23:00' : '22:30' },
   ];
 }
 

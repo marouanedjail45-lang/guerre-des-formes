@@ -23,7 +23,8 @@ test('accueil : hero, pastille, carte du soir, sans erreur ni défilement horizo
   await expect(page.getByText(/Korean Toast/).first()).toBeHidden();
 
   // Changer d'onglet bascule le contenu
-  await page.getByRole('tab', { name: 'Brunch' }).click();
+  await expect(page.getByRole('tab', { name: 'Brunch' })).toHaveCount(0); // retiré jusqu'à janvier
+  await page.getByRole('tab', { name: 'Coffee shop' }).click();
   await expect(page.getByText(/Korean Toast/).first()).toBeVisible();
   await expect(page.getByText('Bœuf bourguignon')).toBeHidden();
 

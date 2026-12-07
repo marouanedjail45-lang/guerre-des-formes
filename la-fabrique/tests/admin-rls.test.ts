@@ -49,8 +49,8 @@ beforeEach(async () => {
     insert into menu_items (category, name, price_cents, visible, position)
     values ('boissons', 'Latte', 450, true, 1), ('plats', 'Secret', 1200, false, 2);
   `);
-  await book(SAT, '12:00', 2);
-  await book(SAT, '13:00', 4);
+  await book(SAT, '20:00', 2);
+  await book(SAT, '21:00', 4);
   await db.exec(`update reservations set status = 'cancelled' where party = 4`);
 });
 
@@ -68,7 +68,7 @@ describe('compte connecté non gérant', () => {
       expect(await count(`select * from reservations`)).toBe(0);
       expect((await db.query(`update reservations set status = 'arrived'`)).affectedRows).toBe(0);
       await expect(
-        db.query(`insert into reservations (day, slot, service, party, name, email) values ('${SAT}', '12:00', 'brunch', 2, 'x', 'x@x.fr')`),
+        db.query(`insert into reservations (day, slot, service, party, name, email) values ('${SAT}', '20:00', 'soir', 2, 'x', 'x@x.fr')`),
       ).rejects.toThrow(/row-level security/);
     });
     expect(await count(`select * from reservations where status = 'arrived'`)).toBe(0);
@@ -95,12 +95,12 @@ describe('compte connecté non gérant', () => {
   });
 
   it('admin_add_reservation : « Accès réservé au gérant. »', async () => {
-    await asUser(() => expectRefused(adminAdd(SAT, '14:00', 2), 'Accès réservé au gérant.'));
+    await asUser(() => expectRefused(adminAdd(SAT, '21:30', 2), 'Accès réservé au gérant.'));
     expect(await count(`select * from reservations`)).toBe(2);
   });
 
   it('anon ne peut pas appeler admin_add_reservation', async () => {
-    await as('anon', null, () => expect(adminAdd(SAT, '14:00', 2)).rejects.toThrow(/permission denied/));
+    await as('anon', null, () => expect(adminAdd(SAT, '21:30', 2)).rejects.toThrow(/permission denied/));
   });
 });
 
@@ -170,14 +170,14 @@ describe('gérant', () => {
 
 describe('admin_add_reservation', () => {
   it('enregistre une réservation téléphone, sans e-mail, même dans moins de 2 h', async () => {
-    await db.exec(`set test.now = '2026-12-12 11:30'`);
-    const { rows } = await asAdmin(() => adminAdd(SAT, '12:30', 3, ''));
+    await db.exec(`set test.now = '2026-12-12 19:30'`);
+    const { rows } = await asAdmin(() => adminAdd(SAT, '20:30', 3, ''));
     const r = await db.query(
       `select source, email, phone, note, status, party, service from reservations where id = $1`,
       [rows[0].id],
     );
     expect(r.rows[0]).toEqual({
-      source: 'telephone', email: '', phone: '06 11 22 33 44', note: 'Au téléphone', status: 'confirmed', party: 3, service: 'brunch',
+      source: 'telephone', email: '', phone: '06 11 22 33 44', note: 'Au téléphone', status: 'confirmed', party: 3, service: 'soir',
     });
   });
 
@@ -188,9 +188,9 @@ describe('admin_add_reservation', () => {
 
   it('refuse toujours la surcapacité', async () => {
     await asAdmin(async () => {
-      await adminAdd(SAT, '12:00', 8);
-      await adminAdd(SAT, '12:00', 8);
-      await expectRefused(adminAdd(SAT, '12:00', 1), 'Plus assez de places à cette heure.');
+      await adminAdd(SAT, '20:00', 8);
+      await adminAdd(SAT, '20:00', 8);
+      await expectRefused(adminAdd(SAT, '20:00', 1), 'Plus assez de places à cette heure.');
     });
   });
 

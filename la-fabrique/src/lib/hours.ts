@@ -44,13 +44,10 @@ export function momentSummary(service: Service): { days: string; hours: string }
 }
 
 /**
- * Onglet de carte à ouvrir au chargement : le moment en cours s'il y en a un,
- * sinon le brunch le week-end et le soir en semaine (lundi compris).
+ * Onglet de carte à ouvrir au chargement : le moment en cours s'il y en a un, sinon le soir.
  */
 export function defaultMoment(d: Date): Moment {
   const { date, time } = parisNow(d);
   const current = windowsFor(date).find((w) => time >= w.open && time < w.close);
-  if (current) return current.service;
-  const dow = new Date(`${date}T12:00:00Z`).getUTCDay();
-  return dow === 0 || dow === 6 ? 'brunch' : 'soir';
+  return current ? current.service : 'soir';
 }

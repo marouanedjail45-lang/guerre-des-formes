@@ -1,18 +1,18 @@
 ---
 // La carte : rendue au build depuis menu.json (le site marche sans base de données),
 // puis rafraîchie depuis Supabase dans le navigateur si c'est configuré.
-// Onglet ouvert au chargement : le moment en cours, sinon brunch le week-end / le soir en semaine.
+// Onglet ouvert au chargement : le moment en cours, sinon le soir.
+// (Brunch retiré jusqu'à janvier : rajouter son onglet ici.)
 import menu from '../data/menu.json';
 import type { MenuItem, Moment } from '../lib/menu';
 import { renderMenu } from '../lib/menu-render';
 
 const items = menu as MenuItem[];
 const TABS: { moment: Moment; label: string }[] = [
-  { moment: 'brunch', label: 'Brunch' },
   { moment: 'coffee', label: 'Coffee shop' },
   { moment: 'soir', label: 'Le soir' },
 ];
-const STATIC_DEFAULT: Moment = 'brunch';
+const STATIC_DEFAULT: Moment = 'soir';
 ---
 
 <section id="carte" class="carte" aria-labelledby="carte-titre" data-carte>

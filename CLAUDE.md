@@ -40,8 +40,12 @@ Applique le skill **`amelioration-continue`** à la fin de toute tâche notable 
 - Supabase : projet `la-fabrique`, ref `uienuktmndpcawvhmxgl` (eu-west-3). Ne touche jamais
   au projet `elyria` (autre projet du gérant).
 - Fonctions : `reserve` et `cancel` (verify_jwt false). Déploiement : skill `mise-en-ligne`.
-- Horaires : lundi fermé ; mar–ven coffee shop 16h–19h (sans réservation) + restaurant 19h–22h30 ;
-  sam–dim brunch 11h–15h + soir 17h–23h. 18 places, groupes de 1 à 8 en ligne.
+- Horaires (depuis 2026-12-07) : lundi fermé ; mar–jeu 16h–22h30 ; ven–sam 16h–23h ; dim 18h–22h30.
+  Mar–sam : coffee shop 16h–19h (sans réservation) puis le soir (réservable). Dim : soir seulement.
+  Source unique : `src/lib/schedule.ts` + `service_slots` en base (migration 0006).
+  18 places, groupes de 1 à 8 en ligne.
+- Brunch : retiré du site en décembre, retour prévu en janvier (type `brunch` gardé dans le code
+  et la base ; rajouter sa fenêtre dans `windowsFor`, `service_slots`, l'onglet carte et « Moments »).
 
 ## À faire (tenir à jour)
 
@@ -60,6 +64,9 @@ Applique le skill **`amelioration-continue`** à la fin de toute tâche notable 
       des fonctions, Resend (sous-domaine mail.), `DEFAULT_SITE_URL` dans `_shared/deno.ts`.
 
 ## Leçons apprises
+
+- 2026-12-07 — Avant de changer des horaires : vérifier en base qu'aucune réservation à venir
+  ne tombe hors des nouveaux créneaux. Les tests DB réservent des créneaux réels : les adapter.
 
 - 2026-12-06 — Les demandes de secret / SQL destructif via les outils Supabase attendent une
   réponse du gérant dans l’app ; sans réponse elles expirent (≈4 min). Préviens-le AVANT l’appel
