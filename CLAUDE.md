@@ -61,6 +61,12 @@ Applique le skill **`amelioration-continue`** à la fin de toute tâche notable 
       lafabriquedu42000@gmail.com. Le portable du gérant ne doit JAMAIS apparaître sur le site.
 - [x] Mentions légales : La Fabrique des Délices, SAS au capital de 2 000 €, SIREN 999 608 268.
 - [ ] Photos (le gérant les envoie, prévu mercredi 2026-12-09).
+- [ ] Carte papier (A4 recto-verso) : modèle A « Kawaii sakura » choisi, canvas
+      https://claude.ai/artifact/MPx9tco286ffPZMzde5Wqv (générateur : refaire depuis la base `menu_items`).
+      En attente (mercredi 2026-12-09, avec les associés) : vraie carte (plats/prix), pancakes le soir ou non,
+      puis mise à jour carte papier + site (`menu_items` + `src/data/menu.json`), PDF à imprimer.
+- [ ] Badge « Powered by Netlify » : imposé sur l'offre gratuite (API `built_with_badge_enabled` → 422).
+      Le retirer = offre payante (choix du gérant), puis PATCH du site à false. Ne jamais le masquer en CSS.
 - [x] Domaine lafabrique-saintetienne.com (le .fr n'est pas vendu par Netlify) : HTTPS actif,
       `PUBLIC_SITE_URL`, `DEFAULT_SITE_URL` (`_shared/deno.ts`) et redirection netlify.app → .com.
 
