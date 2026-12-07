@@ -65,6 +65,11 @@ Applique le skill **`amelioration-continue`** à la fin de toute tâche notable 
 
 ## Leçons apprises
 
+- 2026-12-07 — Images IA = 960×1280 px, trop petit pour imprimer. Agrandir ×4 avec
+  `chat-voyageur/outils/agrandir.py` (Real-ESRGAN anime 6B, CPU ~1,5 min/image ; torch CPU via
+  pip, poids sur GitHub xinntao/Real-ESRGAN v0.2.2.4) → 3840×5120 = 60×80 cm à 163 dpi.
+  Canva est relié à l'équipe Pro de la sœur depuis la reconnexion, mais son filtre bloque certains visuels.
+
 - 2026-12-07 — Visuels IA : Canva connecté = compte sans crédits IA (quota dépassé) ; Figma
   `generate_image` marche (fichier « Le chat voyageur »). Recette validée par le gérant : chat
   kawaii 2D (description fixe, voir `chat-voyageur/`) collé dans un décor PHOTO réaliste. Faire 1 essai, puis le reste.
