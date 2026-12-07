@@ -65,6 +65,10 @@ Applique le skill **`amelioration-continue`** à la fin de toute tâche notable 
 
 ## Leçons apprises
 
+- 2026-12-07 — Visuels IA : Canva connecté = compte sans crédits IA (quota dépassé) ; Figma
+  `generate_image` marche (fichier « Le chat voyageur »). Recette validée par le gérant : chat
+  kawaii 2D (description fixe, voir `chat-voyageur/`) collé dans un décor PHOTO réaliste. Faire 1 essai, puis le reste.
+
 - 2026-12-07 — Avant de changer des horaires : vérifier en base qu'aucune réservation à venir
   ne tombe hors des nouveaux créneaux. Les tests DB réservent des créneaux réels : les adapter.
 
