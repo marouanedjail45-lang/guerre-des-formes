@@ -10,7 +10,7 @@ import { PLACEHOLDER_SITE_URL, siteUrl } from '../src/lib/site-url';
 
 describe('siteUrl', () => {
   it('adresse provisoire par défaut', () => {
-    expect(PLACEHOLDER_SITE_URL).toBe('https://lafabrique-saintetienne.fr');
+    expect(PLACEHOLDER_SITE_URL).toBe('https://lafabrique-saintetienne.com');
     expect(siteUrl(undefined)).toBe(PLACEHOLDER_SITE_URL);
     expect(siteUrl('  ')).toBe(PLACEHOLDER_SITE_URL);
   });

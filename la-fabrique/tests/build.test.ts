@@ -42,7 +42,7 @@ describe('page d’accueil construite', () => {
     expect(meta('property', 'og:description')).toBeTruthy();
     expect(meta('property', 'og:type')).toBe('website');
     expect(meta('property', 'og:locale')).toBe('fr_FR');
-    expect(meta('property', 'og:image')).toBe('https://lafabrique-saintetienne.fr/og.jpg');
+    expect(meta('property', 'og:image')).toBe('https://lafabrique-saintetienne.com/og.jpg');
     expect(meta('property', 'og:image:width')).toBe('1200');
     expect(meta('property', 'og:image:height')).toBe('630');
     expect(meta('name', 'twitter:card')).toBe('summary_large_image');
@@ -50,7 +50,7 @@ describe('page d’accueil construite', () => {
 
   it('a un favicon SVG et une URL canonique', () => {
     expect(html).toMatch(/<link[^>]*rel="icon"[^>]*href="\/favicon\.svg"/);
-    expect(html).toMatch(/<link[^>]*rel="canonical"[^>]*href="https:\/\/lafabrique-saintetienne\.fr\/"/);
+    expect(html).toMatch(/<link[^>]*rel="canonical"[^>]*href="https:\/\/lafabrique-saintetienne\.com\/"/);
   });
 
   it('a l’en-tête avec la navigation et la barre Réserver mobile', () => {
@@ -70,7 +70,7 @@ describe('JSON-LD Restaurant', () => {
     expect(jsonLd['@type']).toBe('Restaurant');
     expect(jsonLd.name).toBe('La Fabrique');
     expect(jsonLd.acceptsReservations).toBe(true);
-    expect(jsonLd.hasMenu).toBe('https://lafabrique-saintetienne.fr/#carte');
+    expect(jsonLd.hasMenu).toBe('https://lafabrique-saintetienne.com/#carte');
     expect(jsonLd.servesCuisine).toContain('Pancakes japonais');
     expect(jsonLd.address).toMatchObject({
       '@type': 'PostalAddress',
@@ -110,7 +110,7 @@ describe('fichiers publics', () => {
   it('robots.txt interdit /gerant et pointe le sitemap', () => {
     const robots = readFileSync(dist('robots.txt'), 'utf8');
     expect(robots).toMatch(/^Disallow: \/gerant$/m);
-    expect(robots).toContain('Sitemap: https://lafabrique-saintetienne.fr/sitemap-index.xml');
+    expect(robots).toContain('Sitemap: https://lafabrique-saintetienne.com/sitemap-index.xml');
   });
 
   it('favicon = tête du chat (SVG valide)', () => {

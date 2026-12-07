@@ -35,7 +35,8 @@ Applique le skill **`amelioration-continue`** à la fin de toute tâche notable 
 
 - Code : `la-fabrique/` (Astro 7, TypeScript strict, vitest, Playwright). Spécification :
   `la-fabrique/docs/superpowers/specs/`. Guide du gérant : `la-fabrique/LANCEMENT.md`.
-- Site en ligne : https://la-fabrique-saint-etienne.netlify.app
+- Site en ligne : https://lafabrique-saintetienne.com (acheté sur Netlify le 2026-12-07, DNS Netlify ;
+  l'ancienne adresse https://la-fabrique-saint-etienne.netlify.app y redirige)
   (Netlify, projet `la-fabrique-saint-etienne`, id `ea48b517-39ff-4877-aafb-05a5ce4244c5`).
 - Supabase : projet `la-fabrique`, ref `uienuktmndpcawvhmxgl` (eu-west-3). Ne touche jamais
   au projet `elyria` (autre projet du gérant).
@@ -54,16 +55,21 @@ Applique le skill **`amelioration-continue`** à la fin de toute tâche notable 
 - [x] Position GPS exacte (Base Adresse Nationale) dans `src/lib/seo.ts`.
 - [ ] Gérant : changer le mot de passe provisoire (SQL dans `LANCEMENT.md`, ou Mochi via le connecteur Supabase).
 - [x] Inscriptions fermées par la base (migration 0005, trigger sur auth.users) — testé en ligne.
-- [ ] E-mails : clé Resend + domaine vérifié → secrets `RESEND_API_KEY`, `MAIL_FROM`, `RESTAURANT_EMAIL`.
-- [x] Téléphone (07 83 02 19 36) et mentions légales : La Fabrique des Délices, SAS,
-      SIREN 999 608 268 (registre officiel vérifié : recherche-entreprises.api.gouv.fr).
-- [ ] Capital social de la SAS (à ajouter aux mentions légales).
-- [ ] Instagram, e-mail de contact public (`src/data/contact.json`), photos.
-- [ ] Domaine lafabrique-saintetienne.fr : libre au 2026-12-06 (RDAP AFNIC 404). Le gérant
-      l'achète, puis : Netlify (domaine perso + HTTPS), `PUBLIC_SITE_URL`, secret `SITE_URL`
-      des fonctions, Resend (sous-domaine mail.), `DEFAULT_SITE_URL` dans `_shared/deno.ts`.
+- [x] E-mails (2026-12-07) : domaine Resend vérifié, secret `RESEND_API_KEY` (clé « Réservations », envoi seul) ;
+      expéditeur et boîte du restaurant = valeurs par défaut dans `_shared/deno.ts`. Testé en ligne.
+- [x] Contact public (`src/data/contact.json`) : 09 70 93 83 53, @lafabriquesaintetienne,
+      lafabriquedu42000@gmail.com. Le portable du gérant ne doit JAMAIS apparaître sur le site.
+- [x] Mentions légales : La Fabrique des Délices, SAS au capital de 2 000 €, SIREN 999 608 268.
+- [ ] Photos (le gérant les envoie, prévu mercredi 2026-12-09).
+- [x] Domaine lafabrique-saintetienne.com (le .fr n'est pas vendu par Netlify) : HTTPS actif,
+      `PUBLIC_SITE_URL`, `DEFAULT_SITE_URL` (`_shared/deno.ts`) et redirection netlify.app → .com.
 
 ## Leçons apprises
+
+- 2026-12-07 — Test e-mail en ligne : client `delivered@resend.dev` (adresse de test Resend), puis
+  `GET api.resend.com/emails` pour voir « delivered ». Le formulaire exige un téléphone à 10 chiffres.
+- 2026-12-07 — Secret Supabase : si la fenêtre de l'outil est refusée, le gérant l'ajoute lui-même
+  (Edge Functions → Secrets → Name + Value → Save) ; ne jamais lui faire coller la clé dans le chat.
 
 - 2026-12-07 — Avant de changer des horaires : vérifier en base qu'aucune réservation à venir
   ne tombe hors des nouveaux créneaux. Les tests DB réservent des créneaux réels : les adapter.

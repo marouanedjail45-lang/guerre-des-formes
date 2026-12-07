@@ -7,6 +7,14 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Adresse officielle : lafabrique-saintetienne.com. L'ancienne adresse Netlify y renvoie
+# (les fonctions de réservation n'acceptent que l'adresse officielle).
+[[redirects]]
+  from = "https://la-fabrique-saint-etienne.netlify.app/*"
+  to = "https://lafabrique-saintetienne.com/:splat"
+  status = 301
+  force = true
+
 # Pages sensibles : jamais dans un cadre, aucun référent (le lien d'annulation contient un jeton),
 # et une politique de contenu stricte : scripts et styles du site uniquement, appels réseau
 # vers Supabase seulement. 'unsafe-inline' pour les styles : Astro et l'espace gérant posent

@@ -8,7 +8,10 @@ import type { Deps, OutgoingEmail } from './handlers.ts';
 
 // Adresse publique du site (pas un secret) : utilisée si le secret SITE_URL n'est pas défini.
 // Avec un nom de domaine, définir SITE_URL dans Supabase (Edge Functions > Secrets).
-const DEFAULT_SITE_URL = 'https://la-fabrique-saint-etienne.netlify.app';
+const DEFAULT_SITE_URL = 'https://lafabrique-saintetienne.com';
+// Expéditeur (domaine vérifié dans Resend) et boîte du restaurant : publics, surchargeables par secret.
+const DEFAULT_MAIL_FROM = 'La Fabrique <reservations@mail.lafabrique-saintetienne.com>';
+const DEFAULT_RESTAURANT_EMAIL = 'lafabriquedu42000@gmail.com';
 
 const env = (k: string): string | undefined => Deno.env.get(k) ?? undefined;
 const required = (k: string): string => {
@@ -22,7 +25,7 @@ export function makeDeps(limit: number): Deps {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const resendKey = env('RESEND_API_KEY');
-  const from = env('MAIL_FROM');
+  const from = env('MAIL_FROM') ?? DEFAULT_MAIL_FROM;
 
   return {
     db: {
@@ -53,7 +56,7 @@ export function makeDeps(limit: number): Deps {
       });
       if (!res.ok) throw new Error(`Resend HTTP ${res.status}`);
     },
-    env: { SITE_URL: env('SITE_URL') ?? DEFAULT_SITE_URL, RESTAURANT_EMAIL: env('RESTAURANT_EMAIL') },
+    env: { SITE_URL: env('SITE_URL') ?? DEFAULT_SITE_URL, RESTAURANT_EMAIL: env('RESTAURANT_EMAIL') ?? DEFAULT_RESTAURANT_EMAIL },
     limiter: createRateLimiter(limit, 60 * 60 * 1000),
     log: (message, extra) => console.log(JSON.stringify({ message, ...extra })),
   };
