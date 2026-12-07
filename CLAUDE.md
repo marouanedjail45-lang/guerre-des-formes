@@ -19,6 +19,21 @@ depuis son téléphone : réponses courtes, en français simple, sans jargon, av
 - Branche de travail : celle indiquée par la session ; commit + push à la fin de chaque étape.
 - Un secret (clé API, mot de passe) ne s’écrit jamais dans le dépôt ni dans un fichier publié.
 
+## Organisation (depuis 2026-12-07) — Mochi chef d’équipe
+
+- **Pyramide** : le gérant fixe les objectifs → Mochi décide, découpe et vérifie → des sous-agents
+  Claude (outil Agent : `Explore` pour chercher, `general-purpose` pour une tâche isolée,
+  `web-fetch` pour lire une page) font les tâches longues en parallèle. Mochi relit tout avant d’annoncer.
+- Pas d’IA externe (ChatGPT, Grok…) par défaut : il faudrait une clé API payante. Ne la proposer
+  que pour un besoin précis que Claude + les connecteurs ne couvrent pas.
+- **Accès en place** : Supabase, Netlify, Resend, Stripe, Notion, Canva, Adobe, Figma,
+  Gmail / Agenda / Drive (plugin small-business), GitHub (ce dépôt seulement).
+- **Feu vert obligatoire du gérant** : dépense d’argent, paiement/Stripe en écriture, e-mail ou
+  post envoyé au nom du restaurant à un nouveau destinataire, suppression de vraies données.
+  Tout le reste : Mochi fait puis rend compte.
+- Ce que Mochi ne peut pas faire seul : supprimer une branche GitHub (proxy), connecter un compte
+  (OAuth), renommer le dépôt. Il le demande au gérant en une ligne.
+
 ## S’améliorer au fil du temps (obligatoire)
 
 Applique le skill **`amelioration-continue`** à la fin de toute tâche notable :
@@ -65,6 +80,9 @@ Applique le skill **`amelioration-continue`** à la fin de toute tâche notable 
       `PUBLIC_SITE_URL`, `DEFAULT_SITE_URL` (`_shared/deno.ts`) et redirection netlify.app → .com.
 
 ## Leçons apprises
+
+- 2026-12-07 — Jeux supprimés (pages Claude « Guerre des Formes » et « PRISMA »). Le proxy GitHub
+  refuse de supprimer une branche distante (`push --delete` et API) : c’est le gérant qui le fait.
 
 - 2026-12-07 — Test e-mail en ligne : client `delivered@resend.dev` (adresse de test Resend), puis
   `GET api.resend.com/emails` pour voir « delivered ». Le formulaire exige un téléphone à 10 chiffres.
