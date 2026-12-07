@@ -41,7 +41,7 @@ export function restaurantJsonLd() {
     '@type': 'Restaurant',
     name: BUSINESS.name,
     description:
-      'Coffee shop et salon de brunch à Saint-Étienne : pancakes japonais soufflés, boissons et plats faits maison.',
+      'Coffee shop à Saint-Étienne : pancakes japonais soufflés, boissons et plats faits maison.',
     url: `${SITE_URL}/`,
     image: `${SITE_URL}/og.jpg`,
     logo: `${SITE_URL}/logo.png`,
@@ -53,7 +53,7 @@ export function restaurantJsonLd() {
       addressCountry: BUSINESS.addressCountry,
     },
     geo: { '@type': 'GeoCoordinates', latitude: BUSINESS.latitude, longitude: BUSINESS.longitude },
-    servesCuisine: ['Pancakes japonais', 'Brunch', 'Café', 'Fait maison'],
+    servesCuisine: ['Pancakes japonais', 'Café', 'Fait maison'],
     acceptsReservations: true,
     hasMenu: `${SITE_URL}/#carte`,
     openingHoursSpecification: openingHoursSpecification(),

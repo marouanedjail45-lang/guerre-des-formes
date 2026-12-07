@@ -96,7 +96,7 @@ describe('JSON-LD Restaurant', () => {
         });
       }
     }
-    expect(expected).toHaveLength(12); // 6 jours ouverts × 2 services
+    expect(expected).toHaveLength(11); // mar–sam × 2 services + dimanche soir
     expect(jsonLd.openingHoursSpecification).toEqual(expected);
   });
 });

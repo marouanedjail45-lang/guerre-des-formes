@@ -12,6 +12,8 @@
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(curl -s -o /dev/null:*)",
+      "Bash(git push -u origin claude/*)",
+      "Bash(npx -y @netlify/mcp@latest:*)",
       "mcp__Supabase__list_migrations",
       "mcp__Supabase__list_tables",
       "mcp__Supabase__get_advisors",

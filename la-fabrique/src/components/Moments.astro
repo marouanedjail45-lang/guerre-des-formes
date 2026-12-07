@@ -5,12 +5,6 @@ import type { Service } from '../lib/schedule';
 
 const MOMENTS: { service: Service; titre: string; ambiance: string; resa: boolean }[] = [
   {
-    service: 'brunch',
-    titre: 'Brunch',
-    ambiance: 'Pancakes, Korean toasts, salé maison et grandes boissons : on prend son temps.',
-    resa: true,
-  },
-  {
     service: 'coffee',
     titre: 'Coffee shop',
     ambiance: 'La pause de l’après-midi : un latte gourmand, une douceur, un coin près de la fenêtre.',
@@ -29,8 +23,8 @@ const moments = MOMENTS.map((m) => ({ ...m, horaires: momentSummary(m.service) }
 <section id="moments" class="moments ledge" aria-labelledby="moments-titre">
   <Chat class="ledge__chat ledge__chat--left" size={128} />
   <div class="wrap">
-    <h2 id="moments-titre">Trois moments</h2>
-    <p class="moments__intro">Le même salon, trois ambiances selon l’heure. Fermé le lundi.</p>
+    <h2 id="moments-titre">Deux moments</h2>
+    <p class="moments__intro">Le même salon, deux ambiances selon l’heure. Fermé le lundi.</p>
     <ul class="moments__liste" role="list">
       {
         moments.map((m) => (

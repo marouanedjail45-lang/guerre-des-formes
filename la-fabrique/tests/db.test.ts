@@ -66,21 +66,21 @@ describe('service_slots', () => {
 });
 
 describe('create_reservation — capacité', () => {
-  it('brunch: 18 à 12:00, refuse 12:30, accepte 13:30', async () => {
-    const r = await book(SAT, '12:00', 8);
+  it('soir samedi : 18 à 19:00, refuse 20:30, accepte 21:00', async () => {
+    const r = await book(SAT, '19:00', 8);
     expect(r.rows).toHaveLength(1);
     expect(r.rows[0].id).toMatch(/^[0-9a-f-]{36}$/);
     expect(r.rows[0].cancel_token).toMatch(/^[0-9a-f-]{36}$/);
-    await fill(SAT, '12:00', 10); // 18 couverts à 12:00
-    await expectRefused(book(SAT, '12:00', 1), 'Plus assez de places à cette heure.');
-    await expectRefused(book(SAT, '12:30', 1), 'Plus assez de places à cette heure.');
-    await expect(book(SAT, '13:30', 1)).resolves.toBeTruthy();
+    await fill(SAT, '19:00', 10); // 18 couverts à 19:00
+    await expectRefused(book(SAT, '19:00', 1), 'Plus assez de places à cette heure.');
+    await expectRefused(book(SAT, '20:30', 1), 'Plus assez de places à cette heure.');
+    await expect(book(SAT, '21:00', 1)).resolves.toBeTruthy();
   });
 
   it('refuse une table qui chevaucherait une réservation plus tardive', async () => {
-    await fill(SAT, '12:30', 18);
-    await expectRefused(book(SAT, '11:30', 1), 'Plus assez de places à cette heure.');
-    await expect(book(SAT, '11:00', 1)).resolves.toBeTruthy();
+    await fill(SAT, '21:00', 18);
+    await expectRefused(book(SAT, '19:30', 1), 'Plus assez de places à cette heure.');
+    await expect(book(SAT, '19:00', 1)).resolves.toBeTruthy();
   });
 
   it('soir: 10 à 19:00, refuse 10 à 20:30, accepte 10 à 21:00', async () => {
@@ -91,50 +91,55 @@ describe('create_reservation — capacité', () => {
 
   it('online_capacity=14 refuse 15', async () => {
     await db.exec(`update settings set online_capacity = 14`);
-    await fill(SAT, '12:00', 14);
-    await expectRefused(book(SAT, '12:00', 1), 'Plus assez de places à cette heure.');
+    await fill(SAT, '20:00', 14);
+    await expectRefused(book(SAT, '20:00', 1), 'Plus assez de places à cette heure.');
   });
 
   it('online_capacity=14 avec max_party=20 : une table de 15 refusée', async () => {
     await db.exec(`update settings set online_capacity = 14, max_party = 20`);
-    await expectRefused(book(SAT, '12:00', 15), 'Plus assez de places à cette heure.');
-    await expect(book(SAT, '12:00', 14)).resolves.toBeTruthy();
+    await expectRefused(book(SAT, '20:00', 15), 'Plus assez de places à cette heure.');
+    await expect(book(SAT, '20:00', 14)).resolves.toBeTruthy();
   });
 
   it('max_party suit settings', async () => {
     await db.exec(`update settings set max_party = 6`);
-    await expectRefused(book(SAT, '12:00', 7), 'Au-delà de 6 personnes, appelez-nous.');
+    await expectRefused(book(SAT, '20:00', 7), 'Au-delà de 6 personnes, appelez-nous.');
   });
 
   it('ignore les réservations annulées', async () => {
-    await fill(SAT, '12:00', 18);
+    await fill(SAT, '20:00', 18);
     await db.exec(`update reservations set status = 'cancelled'`);
-    await expect(fill(SAT, '12:00', 18)).resolves.toBeTruthy();
+    await expect(fill(SAT, '20:00', 18)).resolves.toBeTruthy();
   });
 
   it('enregistre la réservation', async () => {
-    const { rows } = await book(SAT, '12:00', 4);
+    const { rows } = await book(SAT, '20:00', 4);
     const r = await db.query<Record<string, unknown>>(
       `select service, party, status, source, to_char(slot, 'HH24:MI') as slot from reservations where id = $1`,
       [rows[0].id],
     );
-    expect(r.rows[0]).toEqual({ service: 'brunch', party: 4, status: 'confirmed', source: 'web', slot: '12:00' });
+    expect(r.rows[0]).toEqual({ service: 'soir', party: 4, status: 'confirmed', source: 'web', slot: '20:00' });
   });
 });
 
 describe('create_reservation — règles', () => {
-  it('party 9', () => expectRefused(book(SAT, '12:00', 9), 'Au-delà de 8 personnes, appelez-nous.'));
-  it('party 8 ok', () => expect(book(SAT, '12:00', 8)).resolves.toBeTruthy());
+  it('party 9', () => expectRefused(book(SAT, '20:00', 9), 'Au-delà de 8 personnes, appelez-nous.'));
+  it('party 8 ok', () => expect(book(SAT, '20:00', 8)).resolves.toBeTruthy());
   it('Monday', () => expectRefused(book(MON, '19:00', 2), 'Nous sommes fermés ce jour-là.'));
   it('15:30 Saturday', () => expectRefused(book(SAT, '15:30', 2), 'Créneau indisponible.'));
-  it('14:30 Saturday (après le dernier créneau brunch)', () =>
-    expectRefused(book(SAT, '14:30', 2), 'Créneau indisponible.'));
-  it('brunch slot on a weekday', () => expectRefused(book(TUE, '12:00', 2), 'Créneau indisponible.'));
+  it('22:30 Saturday (après le dernier créneau du soir)', () =>
+    expectRefused(book(SAT, '22:30', 2), 'Créneau indisponible.'));
+  it('plus de brunch (retiré jusqu’à janvier) : samedi midi refusé', () =>
+    expectRefused(book(SAT, '12:00', 2), 'Créneau indisponible.'));
+  it('dimanche : 18:00 ouvert, 17:30 refusé', async () => {
+    await expect(book(SUN, '18:00', 2)).resolves.toBeTruthy();
+    await expectRefused(book(SUN, '17:30', 2), 'Créneau indisponible.');
+  });
 
   it('closure for that day+service', async () => {
-    await db.exec(`insert into closures (day, service, reason) values ('${SAT}', 'brunch', 'Privatisation')`);
-    await expectRefused(book(SAT, '12:00', 2), 'Nous sommes fermés ce jour-là.');
-    await expect(book(SAT, '19:00', 2)).resolves.toBeTruthy();
+    await db.exec(`insert into closures (day, service, reason) values ('${SAT}', 'soir', 'Privatisation')`);
+    await expectRefused(book(SAT, '19:00', 2), 'Nous sommes fermés ce jour-là.');
+    await expect(book(SUN, '19:00', 2)).resolves.toBeTruthy();
   });
 
   it('closure for the whole day', async () => {
@@ -143,9 +148,9 @@ describe('create_reservation — règles', () => {
   });
 
   it('within 2 h of now', async () => {
-    await setNow(`${SAT} 10:30`);
-    await expectRefused(book(SAT, '12:00', 2), 'Réservation possible jusqu’à 2h avant.');
-    await expect(book(SAT, '12:30', 2)).resolves.toBeTruthy();
+    await setNow(`${SAT} 18:30`);
+    await expectRefused(book(SAT, '20:00', 2), 'Réservation possible jusqu’à 2h avant.');
+    await expect(book(SAT, '20:30', 2)).resolves.toBeTruthy();
   });
 
   it('61 days ahead', async () => {
@@ -155,37 +160,36 @@ describe('create_reservation — règles', () => {
   });
 
   it('p_check_window=false skips only the window rules', async () => {
-    await setNow(`${SAT} 11:45`);
-    await expect(book(SAT, '12:00', 2, { checkWindow: false })).resolves.toBeTruthy();
+    await setNow(`${SAT} 19:45`);
+    await expect(book(SAT, '20:00', 2, { checkWindow: false })).resolves.toBeTruthy();
     await expect(book('2027-03-05', '19:00', 2, { checkWindow: false })).resolves.toBeTruthy();
-    await expectRefused(book(SAT, '12:00', 9, { checkWindow: false }), 'Au-delà de 8 personnes, appelez-nous.');
+    await expectRefused(book(SAT, '20:00', 9, { checkWindow: false }), 'Au-delà de 8 personnes, appelez-nous.');
     await expectRefused(book(MON, '19:00', 2, { checkWindow: false }), 'Nous sommes fermés ce jour-là.');
     await expectRefused(book(SAT, '15:30', 2, { checkWindow: false }), 'Créneau indisponible.');
-    await fill(SAT, '12:30', 16, { checkWindow: false });
-    await expectRefused(book(SAT, '12:30', 1, { checkWindow: false }), 'Plus assez de places à cette heure.');
+    await fill(SAT, '20:30', 16, { checkWindow: false });
+    await expectRefused(book(SAT, '20:30', 1, { checkWindow: false }), 'Plus assez de places à cette heure.');
   });
 });
 
 describe('get_availability', () => {
-  it('omits 11:00…13:00 after 18 at 12:00, shows 13:30', async () => {
-    await fill(SAT, '12:00', 18);
+  it('omits 19:00…20:30 after 18 at 19:00, shows 21:00', async () => {
+    await fill(SAT, '19:00', 18);
     const rows = await availability(SAT, 1);
-    const brunch = rows.filter((r) => r.service === 'brunch').map((r) => r.slot);
-    expect(brunch).toEqual(['13:30', '14:00']);
-    expect(rows.find((r) => r.slot === '13:30')?.remaining).toBe(18);
-    expect(rows.filter((r) => r.service === 'soir').map((r) => r.slot)).toEqual(slotsFor(SAT, 'soir'));
+    expect(rows.map((r) => r.slot)).toEqual(['21:00', '21:30', '22:00']);
+    expect(rows.every((r) => r.service === 'soir')).toBe(true);
+    expect(rows.find((r) => r.slot === '21:00')?.remaining).toBe(18);
   });
 
   it('remaining reflects partial occupancy and party filter', async () => {
-    await fill(SAT, '12:00', 10);
+    await fill(SAT, '20:00', 10);
     const rows = await availability(SAT, 8);
-    expect(rows.find((r) => r.slot === '12:00')?.remaining).toBe(8);
-    expect(rows.find((r) => r.slot === '11:00')?.remaining).toBe(8);
-    expect(rows.find((r) => r.slot === '13:30')?.remaining).toBe(18);
-    expect(rows.some((r) => r.slot === '12:30')).toBe(true);
-    await book(SAT, '12:30', 1);
+    expect(rows.find((r) => r.slot === '20:00')?.remaining).toBe(8);
+    expect(rows.find((r) => r.slot === '19:00')?.remaining).toBe(8);
+    expect(rows.find((r) => r.slot === '22:00')?.remaining).toBe(18);
+    expect(rows.some((r) => r.slot === '20:30')).toBe(true);
+    await book(SAT, '20:30', 1);
     const after = await availability(SAT, 8);
-    expect(after.some((r) => r.slot === '12:00' || r.slot === '12:30')).toBe(false);
+    expect(after.some((r) => r.slot === '20:00' || r.slot === '20:30')).toBe(false);
   });
 
   it('only bookable services, nothing on Monday', async () => {
@@ -198,14 +202,14 @@ describe('get_availability', () => {
   it('applies closures', async () => {
     await db.exec(`insert into closures (day, service) values ('${SAT}', 'soir')`);
     const rows = await availability(SAT, 2);
-    expect(rows.map((r) => r.service)).not.toContain('soir');
-    expect(rows.map((r) => r.slot)).toEqual(slotsFor(SAT, 'brunch'));
+    expect(rows).toEqual([]);
+    expect((await availability(SUN, 2)).map((r) => r.slot)).toEqual(slotsFor(SUN, 'soir'));
   });
 
   it('applies window rules', async () => {
-    await setNow(`${SAT} 10:30`);
+    await setNow(`${SAT} 17:30`);
     const rows = await availability(SAT, 2);
-    expect(rows[0].slot).toBe('12:30');
+    expect(rows[0].slot).toBe('19:30');
     await setNow('2026-12-06 10:00');
     expect(await availability('2027-02-05', 2)).toEqual([]);
     expect((await availability('2027-02-04', 2)).length).toBeGreaterThan(0);
@@ -219,17 +223,17 @@ describe('get_availability', () => {
 
 describe('cancel_reservation', () => {
   it('cancels, frees seats, is idempotent, rejects unknown tokens', async () => {
-    await fill(SAT, '12:00', 10);
-    const { rows } = await book(SAT, '12:00', 8);
-    await expectRefused(book(SAT, '12:30', 8), 'Plus assez de places à cette heure.');
+    await fill(SAT, '20:00', 10);
+    const { rows } = await book(SAT, '20:00', 8);
+    await expectRefused(book(SAT, '20:30', 8), 'Plus assez de places à cette heure.');
     const c = await db.query<{ id: string; day: string; slot: string; already: boolean }>(
       `select id, day::text as day, to_char(slot, 'HH24:MI') as slot, already from cancel_reservation($1)`,
       [rows[0].cancel_token],
     );
-    expect(c.rows).toEqual([{ id: rows[0].id, day: SAT, slot: '12:00', already: false }]);
+    expect(c.rows).toEqual([{ id: rows[0].id, day: SAT, slot: '20:00', already: false }]);
     const st = await db.query<{ status: string }>(`select status from reservations where id = $1`, [rows[0].id]);
     expect(st.rows[0].status).toBe('cancelled');
-    await expect(book(SAT, '12:30', 8)).resolves.toBeTruthy();
+    await expect(book(SAT, '20:30', 8)).resolves.toBeTruthy();
 
     const again = await db.query<{ already: boolean }>(`select already from cancel_reservation($1)`, [
       rows[0].cancel_token,
@@ -249,7 +253,7 @@ describe('RLS et droits', () => {
       insert into menu_items (category, name, price_cents, visible, position)
       values ('boissons', 'Latte', 450, true, 1), ('plats', 'Secret', 1200, false, 2);
     `);
-    await book(SAT, '12:00', 2);
+    await book(SAT, '20:00', 2);
   });
 
   async function asRole<T>(role: string, fn: () => Promise<T>): Promise<T> {
@@ -268,7 +272,7 @@ describe('RLS et droits', () => {
       expect(menu.rows.map((r) => r.name)).toEqual(['Latte']);
       await expect(
         db.query(
-          `insert into reservations (day, slot, service, party, name, email) values ('${SAT}', '12:00', 'brunch', 2, 'x', 'x@x.fr')`,
+          `insert into reservations (day, slot, service, party, name, email) values ('${SAT}', '20:00', 'soir', 2, 'x', 'x@x.fr')`,
         ),
       ).rejects.toThrow();
       await expect(db.query(`update settings set online_capacity = 99`)).rejects.toThrow(/permission denied/);
@@ -286,7 +290,7 @@ describe('RLS et droits', () => {
       expect((await db.query(`update settings set online_capacity = 99`)).affectedRows).toBe(0);
       await expect(
         db.query(
-          `insert into reservations (day, slot, service, party, name, email) values ('${SAT}', '12:00', 'brunch', 2, 'x', 'x@x.fr')`,
+          `insert into reservations (day, slot, service, party, name, email) values ('${SAT}', '20:00', 'soir', 2, 'x', 'x@x.fr')`,
         ),
       ).rejects.toThrow(/row-level security/);
     });
@@ -307,7 +311,7 @@ describe('RLS et droits', () => {
   it('anon can call get_availability but not create/cancel', async () => {
     await asRole('anon', async () => {
       expect((await availability(SAT, 2)).length).toBeGreaterThan(0);
-      await expect(book(SAT, '13:00', 2)).rejects.toThrow(/permission denied/);
+      await expect(book(SAT, '21:00', 2)).rejects.toThrow(/permission denied/);
       await expect(db.query(`select * from cancel_reservation(gen_random_uuid())`)).rejects.toThrow(
         /permission denied/,
       );
@@ -316,13 +320,13 @@ describe('RLS et droits', () => {
 
   it('authenticated cannot call create_reservation', async () => {
     await asRole('authenticated', async () => {
-      await expect(book(SAT, '13:00', 2)).rejects.toThrow(/permission denied/);
+      await expect(book(SAT, '21:00', 2)).rejects.toThrow(/permission denied/);
     });
   });
 
   it('service_role can create and cancel', async () => {
     await asRole('service_role', async () => {
-      const { rows } = await book(SAT, '13:00', 2);
+      const { rows } = await book(SAT, '21:00', 2);
       const c = await db.query<{ already: boolean }>(`select already from cancel_reservation($1)`, [
         rows[0].cancel_token,
       ]);

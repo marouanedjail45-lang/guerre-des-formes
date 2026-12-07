@@ -37,7 +37,8 @@ describe('page d’accueil : sections', () => {
 
   it('onglets de carte accessibles', () => {
     expect(html).toMatch(/role="tablist"/);
-    for (const m of ['brunch', 'coffee', 'soir']) {
+    expect(html).not.toMatch(/carte-brunch|>\s*Brunch\s*</);
+    for (const m of ['coffee', 'soir']) {
       expect(html).toMatch(new RegExp(`role="tab"[^>]*aria-controls="carte-${m}"|aria-controls="carte-${m}"[^>]*role="tab"`));
       expect(html).toMatch(new RegExp(`id="carte-${m}"[^>]*role="tabpanel"|role="tabpanel"[^>]*id="carte-${m}"`));
     }

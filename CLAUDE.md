@@ -9,8 +9,12 @@ depuis son téléphone : réponses courtes, en français simple, sans jargon, av
 - **Autonomie complète** sur le projet : tu décides, tu fais, tu vérifies, puis tu rends compte.
   Ne demande que ce que seul le gérant peut fournir (clés, infos légales, photos, choix de goût)
   ou ce qui touche de vraies données clients / de l’argent / une publication externe nouvelle.
-- **Prouve avant d’annoncer** : tests (`npm test`, `npm run e2e -- --trace off` dans `la-fabrique/`)
-  et vérification sur le site en ligne. Jamais de « c’est fait » sans preuve.
+- **Prouve avant d’annoncer** : jamais de « c’est fait » sans preuve (test exécuté, site vérifié).
+- **Tests proportionnés** (dans `la-fabrique/`) : petite modif → `npm run build` puis
+  `npx vitest run tests/<fichier>.test.ts` (+ `npx tsc --noEmit` si du TS change). Suite complète
+  (`npm test` + `npm run e2e`) seulement avant une mise en ligne.
+- **Sorties courtes** : filtre les commandes bavardes (`| tail -n 15`, `| grep -E ...`) ; ne relis pas
+  un fichier déjà lu s'il n'a pas changé.
 - **Ne fabrique rien** : pas de faux avis, faux chiffres, fausses photos présentées comme réelles.
 - Branche de travail : celle indiquée par la session ; commit + push à la fin de chaque étape.
 - Un secret (clé API, mot de passe) ne s’écrit jamais dans le dépôt ni dans un fichier publié.
@@ -36,15 +40,19 @@ Applique le skill **`amelioration-continue`** à la fin de toute tâche notable 
 - Supabase : projet `la-fabrique`, ref `uienuktmndpcawvhmxgl` (eu-west-3). Ne touche jamais
   au projet `elyria` (autre projet du gérant).
 - Fonctions : `reserve` et `cancel` (verify_jwt false). Déploiement : skill `mise-en-ligne`.
-- Horaires : lundi fermé ; mar–ven coffee shop 16h–19h (sans réservation) + restaurant 19h–22h30 ;
-  sam–dim brunch 11h–15h + soir 17h–23h. 18 places, groupes de 1 à 8 en ligne.
+- Horaires (depuis 2026-12-07) : lundi fermé ; mar–jeu 16h–22h30 ; ven–sam 16h–23h ; dim 18h–22h30.
+  Mar–sam : coffee shop 16h–19h (sans réservation) puis le soir (réservable). Dim : soir seulement.
+  Source unique : `src/lib/schedule.ts` + `service_slots` en base (migration 0006).
+  18 places, groupes de 1 à 8 en ligne.
+- Brunch : retiré du site en décembre, retour prévu en janvier (type `brunch` gardé dans le code
+  et la base ; rajouter sa fenêtre dans `windowsFor`, `service_slots`, l'onglet carte et « Moments »).
 
 ## À faire (tenir à jour)
 
 - [x] Compte gérant créé (2026-12-06, e-mail Gmail du gérant) et testé en ligne sur /gerant.
 - [x] Réservations de test supprimées.
 - [x] Position GPS exacte (Base Adresse Nationale) dans `src/lib/seo.ts`.
-- [ ] Gérant : changer le mot de passe provisoire (« Mot de passe oublié » ou dashboard Supabase).
+- [ ] Gérant : changer le mot de passe provisoire (SQL dans `LANCEMENT.md`, ou Mochi via le connecteur Supabase).
 - [x] Inscriptions fermées par la base (migration 0005, trigger sur auth.users) — testé en ligne.
 - [ ] E-mails : clé Resend + domaine vérifié → secrets `RESEND_API_KEY`, `MAIL_FROM`, `RESTAURANT_EMAIL`.
 - [x] Téléphone (07 83 02 19 36) et mentions légales : La Fabrique des Délices, SAS,
@@ -56,6 +64,9 @@ Applique le skill **`amelioration-continue`** à la fin de toute tâche notable 
       des fonctions, Resend (sous-domaine mail.), `DEFAULT_SITE_URL` dans `_shared/deno.ts`.
 
 ## Leçons apprises
+
+- 2026-12-07 — Avant de changer des horaires : vérifier en base qu'aucune réservation à venir
+  ne tombe hors des nouveaux créneaux. Les tests DB réservent des créneaux réels : les adapter.
 
 - 2026-12-06 — Les demandes de secret / SQL destructif via les outils Supabase attendent une
   réponse du gérant dans l’app ; sans réponse elles expirent (≈4 min). Préviens-le AVANT l’appel
@@ -70,14 +81,7 @@ Applique le skill **`amelioration-continue`** à la fin de toute tâche notable 
   la fonction `reserve` renvoie `emailed` et le site adapte son message.
 - 2026-12-06 — Après fusion d’une PR, `push --force` est refusé : continuer sur une NOUVELLE
   branche `claude/<sujet>-<horodatage>` partie de `origin/main`, puis nouvelle PR en brouillon.
-- 2026-12-06 — Créer un utilisateur Supabase Auth en SQL : insert `auth.users` (mot de passe
-  `extensions.crypt(..., extensions.gen_salt('bf'))`, `email_confirmed_at = now()`, jetons à '')
-  + `auth.identities` (provider 'email') + ligne `admins`. Testé : la connexion /gerant marche.
+- 2026-12-06 — Compte gérant / mot de passe : snippets SQL testés dans `la-fabrique/LANCEMENT.md`.
 - 2026-12-06 — Netlify injecte un script « hud » (Drawer) que la CSP de /gerant bloque : normal,
   sans effet. Lighthouse en ligne : 98–100 partout ; poids accueil 187 Ko.
-- 2026-12-06 — Géocodage fiable et gratuit : https://api-adresse.data.gouv.fr/search/?q=…
-- 2026-12-06 — Infos d'entreprise : https://recherche-entreprises.api.gouv.fr/search?q=<SIREN>
-  (forme, SIRET du siège, dirigeants). TVA = FR + ((12 + 3 × (SIREN mod 97)) mod 97) + SIREN.
-- 2026-12-06 — Disponibilité d'un .fr : `curl -s -o /dev/null -w "%{http_code}" https://rdap.nic.fr/domain/<nom>` (404 = libre).
-- 2026-12-06 — Resend : guide agent https://resend.com/setup.md ; préférer le connecteur Resend
-  (OAuth) ou une clé saisie via formulaire sécurisé, jamais dans le chat.
+- 2026-12-06 — Adresse/GPS, entreprise/TVA, domaine .fr, Resend : skill `outils-publics`.

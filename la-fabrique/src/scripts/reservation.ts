@@ -8,7 +8,6 @@ import { frDate, frDateParts, frParty, frTime } from '../../supabase/functions/_
 import { validateReserveInput, type ReserveField } from '../../supabase/functions/_shared/validation.ts';
 
 const SERVICES: { key: Slot['service']; label: string }[] = [
-  { key: 'brunch', label: 'Brunch' },
   { key: 'soir', label: 'Le soir' },
 ];
 
