@@ -2,7 +2,7 @@
 // (canonical, sitemap), seo.ts (JSON-LD) et robots.txt. À la mise en ligne, définir
 // PUBLIC_SITE_URL (ex. https://www.mon-domaine.fr) dans Netlify ; sinon adresse provisoire.
 
-export const PLACEHOLDER_SITE_URL = 'https://lafabrique-saintetienne.fr';
+export const PLACEHOLDER_SITE_URL = 'https://lafabrique-saintetienne.com';
 
 /** Origine https exacte (sans / final), ou l'adresse provisoire si rien n'est fourni. */
 export function siteUrl(raw: string | undefined): string {

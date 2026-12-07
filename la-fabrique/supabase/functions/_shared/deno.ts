@@ -8,7 +8,7 @@ import type { Deps, OutgoingEmail } from './handlers.ts';
 
 // Adresse publique du site (pas un secret) : utilisée si le secret SITE_URL n'est pas défini.
 // Avec un nom de domaine, définir SITE_URL dans Supabase (Edge Functions > Secrets).
-const DEFAULT_SITE_URL = 'https://la-fabrique-saint-etienne.netlify.app';
+const DEFAULT_SITE_URL = 'https://lafabrique-saintetienne.com';
 
 const env = (k: string): string | undefined => Deno.env.get(k) ?? undefined;
 const required = (k: string): string => {
