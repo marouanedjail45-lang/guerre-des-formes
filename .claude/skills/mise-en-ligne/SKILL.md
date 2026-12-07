@@ -10,8 +10,13 @@ Identifiants (non secrets) : Supabase ref `uienuktmndpcawvhmxgl` ; Netlify site 
 
 ## 0. Avant
 
-Dans `la-fabrique/` : `npm test` (build + vitest), `npx tsc --noEmit`, `npm run e2e -- --trace off`.
-Tout doit passer. Commit + push.
+Dans `la-fabrique/`, suite complète (c'est le seul moment où elle est obligatoire) :
+```bash
+npm test 2>&1 | grep -E "Tests|Test Files|FAIL|error" | tail -n 8
+npx tsc --noEmit 2>&1 | tail -n 5
+npm run e2e 2>&1 | grep -E "passed|failed|skipped|Error" | tail -n 8
+```
+Tout doit passer. En cas d'échec, relance seulement le test en cause, sortie complète. Commit + push.
 
 ## 1. Base de données (si `supabase/migrations/` a changé)
 
@@ -32,7 +37,9 @@ si `_shared/` a changé.
 1. `rm -rf la-fabrique/dist`
 2. `mcp__Netlify__netlify-deploy-services-updater` → opération `deploy-site` avec le site id :
    la réponse donne une commande `npx -y @netlify/mcp@latest --site-id … --proxy-path "…"`.
-3. Lance-la depuis `la-fabrique/` (timeout 600000). Attendre « Deploy is ready! ».
+3. Lance-la depuis `la-fabrique/` (timeout 600000) en filtrant :
+   `<commande> 2>&1 | grep -iE "deploy is ready|error|failed|https://" | tail -n 6`.
+   Attendre « Deploy is ready! ».
    Le jeton `--proxy-path` est à usage court : redemande-le à chaque déploiement.
 
 Variables Netlify déjà posées : `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`, `PUBLIC_SITE_URL`.

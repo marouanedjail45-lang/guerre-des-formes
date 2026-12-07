@@ -25,6 +25,7 @@ ouvrir `/#reserver` en 390×844, attendre `.creneau`, cliquer le premier, rempli
 `input[name=name]` (« Test Navigateur »), `input[name=email]` (**test@example.com**, toujours),
 `input[name=phone]`, `[name=note]` (« TEST - à supprimer »), cocher `input[name=consent]`,
 cliquer `[data-envoyer]`, attendre `[data-succes]` visible. Collecter `pageerror` : doit être vide.
+Le script n'imprime qu'un résumé d'une ligne par contrôle (OK/KO), pas le HTML ni les réponses JSON.
 `[data-mail-ko]` visible tant que Resend n'est pas configuré, `[data-mail-ok]` ensuite.
 
 ## 3. Nettoyage — tout de suite
